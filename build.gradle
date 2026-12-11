@@ -223,6 +223,8 @@ tasks.named('jar', Jar).configure {
                 "MixinConfigs": "mixin.gd656killicon.json"
         ])
     }
+    // MIT 许可要求在分发副本中保留许可证全文
+    from('LICENSE')
     finalizedBy 'reobfJar'  // 打包后执行重新混淆任务
 }
 
@@ -242,6 +244,8 @@ tasks.register('noResourcesJar', Jar) {
                 "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
     }
+    // MIT 许可要求在分发副本中保留许可证全文
+    from('LICENSE')
     finalizedBy 'reobfNoResourcesJar'
 }
 

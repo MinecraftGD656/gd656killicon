@@ -1259,7 +1259,7 @@ public class ScoreboardTab extends ConfigTabContent {
             return texts;
         }
         if (isConquestSoloMatchScoreboardJoined()) {
-            String title = I18n.exists("gd656conquest.scoreboard.solo_all") ? I18n.get("gd656conquest.scoreboard.solo_all") : "单人枪神竞技";
+            String title = I18n.exists("gd656conquest.scoreboard.solo_all") ? I18n.get("gd656conquest.scoreboard.solo_all") : "混战模式";
             texts.add(new GDTextRenderer.ColoredText(" " + title + " ", GuiConstants.COLOR_SOFT_RED));
             int onlineMembers = 0;
             for (ScoreboardSyncPacket.Entry entry : leaderboardData) {
