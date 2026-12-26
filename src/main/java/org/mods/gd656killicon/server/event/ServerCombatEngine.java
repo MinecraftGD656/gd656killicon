@@ -297,7 +297,7 @@ public final class ServerCombatEngine {
             UUID playerId = player.getUUID();
             consecutiveDeaths.merge(playerId, 1, Integer::sum);
 
-            ServerData.get().addDeath(player, 1);
+            if (!ServerData.isSyntheticPlayer(player)) ServerData.get().addDeath(player, 1);
 
             String killerName = "";
             if (src.getEntity() instanceof ServerPlayer killer) {
@@ -439,7 +439,7 @@ public final class ServerCombatEngine {
         }
         int type = getLastDamageType(victimId, player.getUUID());
 
-        ServerData.get().addKill(player, 1);
+        if (!ServerData.isSyntheticPlayer(player)) ServerData.get().addKill(player, 1);
 
         if (type == TYPE_NORMAL && (src.is(DamageTypeTags.IS_EXPLOSION) || src.getMsgId().contains("explosion"))) {
             type = TYPE_EXPLOSION;

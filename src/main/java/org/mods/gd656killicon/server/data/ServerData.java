@@ -353,6 +353,13 @@ public class ServerData {
         return true;
     }
 
+    /** bots 模组的合成玩家（名字前缀 [AI]_）不计入击杀/死亡统计。 */
+    public static boolean isSyntheticPlayer(ServerPlayer player) {
+        if (player == null) return false;
+        String name = player.getGameProfile().getName();
+        return name != null && name.length() > 5 && name.regionMatches(true, 0, "[AI]_", 0, 5);
+    }
+
     public void addKill(ServerPlayer player, int amount) {
         addIntStat(player, amount, 0.0F, amount, 0, 0, 0, this::getKill, (uuid, value) -> PlayerDataManager.get().setKill(uuid, value), this::updateKillboard);
     }

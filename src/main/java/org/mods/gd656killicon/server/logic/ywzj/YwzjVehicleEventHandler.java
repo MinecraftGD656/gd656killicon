@@ -186,7 +186,7 @@ public class YwzjVehicleEventHandler implements IYwzjVehicleHandler {
                     tracker.lastContributionTimeByAttacker
             );
             
-            ServerData.get().addKill(killer, 1);
+            if (!ServerData.isSyntheticPlayer(killer)) ServerData.get().addKill(killer, 1);
             VehicleRewardHelper.sendDestroyVehicleEffects(killer, vehicle.getId(), extraInfo, (float) org.mods.gd656killicon.server.data.ServerData.get().getBonusMultiplier(org.mods.gd656killicon.common.BonusType.DESTROY_VEHICLE), score);
         }
     }
