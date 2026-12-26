@@ -118,6 +118,7 @@ public final class BattlefieldScoreboardScreen extends Screen {
             minecraft.getMainRenderTarget().bindWrite(false);
         }
         rendered=view();
+        graphics.fill(0,0,this.width,this.height,BattlefieldScoreboardLayout.background(theme));
         graphics.pose().pushPose();graphics.pose().translate(offsetX,offsetY,0);graphics.pose().scale(scale,scale,1);
         MinecraftScoreboardCanvas canvas=new MinecraftScoreboardCanvas(graphics,theme,scale,offsetX,offsetY);
         BattlefieldScoreboardLayout.render(canvas,rendered);
@@ -213,7 +214,9 @@ public final class BattlefieldScoreboardScreen extends Screen {
             if(row>=board.players().size() || row>=board.scroll()+b.visibleRows())return;
             Player p=board.players().get(row);
             float x=Math.min(mouseX+22,WIDTH-330),y=Math.min(mouseY+18,HEIGHT-282);
-            c.rect(x,y,310,260,0xf20b171d);c.rect(x,y,310,2,0xff8cccd9);
+            c.panel(x,y,310,42,0xf20b171d);
+            c.panel(x,y+42,310,218,0xb00b171d);
+            c.panel(x,y,310,2,0xff8cccd9);c.panel(x,y+259,310,1,0x5079a7b2);
             c.clip(x+12,y,286,42);c.text(p.name(),Face.HEADING,23,x+14,y+12,0xffe2edf0,Align.LEFT);c.unclip();
             String[] labels={"得分","击杀 / 死亡","助攻 / 救援","延迟","队伍","小队","状态"};
             String[] values={""+p.score(),p.kills()+" / "+p.deaths(),p.assists()+" / "+p.revives(),p.ping()<0?"—":p.ping()+" ms",board.name(),p.squad().isBlank()?"—":p.squad(),!p.online()?"离线":p.spectator()?"旁观":"在线"};

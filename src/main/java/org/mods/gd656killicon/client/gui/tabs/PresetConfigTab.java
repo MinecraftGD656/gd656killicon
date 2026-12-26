@@ -880,10 +880,7 @@ public class PresetConfigTab extends ConfigTabContent {
             int titleBoxHeight = borderPadding + lineHeight + textSpacing + lineHeight + borderPadding;
             
             int borderColor = (GuiConstants.COLOR_GRAY & 0x00FFFFFF) | (0x80 << 24);             
-            guiGraphics.fill(contentX, contentY, contentX + contentWidth, contentY + 1, borderColor);
-            guiGraphics.fill(contentX, contentY + titleBoxHeight - 1, contentX + contentWidth, contentY + titleBoxHeight, borderColor);
-            guiGraphics.fill(contentX, contentY + 1, contentX + 1, contentY + titleBoxHeight - 1, borderColor);
-            guiGraphics.fill(contentX + contentWidth - 1, contentY + 1, contentX + contentWidth, contentY + titleBoxHeight - 1, borderColor);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.hairline(guiGraphics, contentX, contentY, contentWidth, titleBoxHeight, borderColor);
             
             if (rightTitleRenderer == null) {
                 rightTitleRenderer = new GDTextRenderer(I18n.get("gd656killicon.client.gui.config.preset.element_control_title"), 
@@ -938,10 +935,7 @@ public class PresetConfigTab extends ConfigTabContent {
             
             int bottomBoxY = screenHeight - GuiConstants.DEFAULT_PADDING - bottomBoxHeight;
             
-            guiGraphics.fill(contentX, bottomBoxY, contentX + contentWidth, bottomBoxY + 1, borderColor);
-            guiGraphics.fill(contentX, bottomBoxY + bottomBoxHeight - 1, contentX + contentWidth, bottomBoxY + bottomBoxHeight, borderColor);
-            guiGraphics.fill(contentX, bottomBoxY + 1, contentX + 1, bottomBoxY + bottomBoxHeight - 1, borderColor);
-            guiGraphics.fill(contentX + contentWidth - 1, bottomBoxY + 1, contentX + contentWidth, bottomBoxY + bottomBoxHeight - 1, borderColor);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.hairline(guiGraphics, contentX, bottomBoxY, contentWidth, bottomBoxHeight, borderColor);
             
             if (isAddElementExpanded) {
                 int listTop = bottomBoxY + 1;

@@ -1956,9 +1956,11 @@ public class ElementConfigContent extends ConfigTabContent {
 
             if (isSelected) {
                 int borderY = secondaryAreaTop;
-                guiGraphics.fill(tab.x, borderY, tab.x + tab.width, borderY + 1, borderColor);
-                guiGraphics.fill(tab.x, borderY, tab.x + 1, secondaryAreaBottom, borderColor);
-                guiGraphics.fill(tab.x + tab.width - 1, borderY, tab.x + tab.width, secondaryAreaBottom, borderColor);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.stroke(guiGraphics, tab.x, borderY, tab.width,
+                    secondaryAreaBottom - borderY, borderColor,
+                    org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.HAIRLINE_SCREEN_PX,
+                    org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.EDGE_ALL
+                        & ~org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.EDGE_BOTTOM);
             }
         }
 

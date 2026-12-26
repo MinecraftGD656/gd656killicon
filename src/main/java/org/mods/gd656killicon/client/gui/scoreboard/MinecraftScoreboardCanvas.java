@@ -42,6 +42,10 @@ final class MinecraftScoreboardCanvas implements Canvas {
         vertices.vertex(matrix,x+w,y,0).color(r,g,b,a).endVertex();vertices.vertex(matrix,x,y,0).color(r,g,b,a).endVertex();
         vertices.vertex(matrix,x,y+h,0).color(r,g,b,a).endVertex();vertices.vertex(matrix,x+w,y+h,0).color(r,g,b,a).endVertex();
     }
+    /** Overlays such as the hover card need their own batch so they always sit above the board. */
+    public void panel(float x,float y,float w,float h,int color) {
+        graphics.fill(Math.round(x),Math.round(y),Math.round(x+w),Math.round(y+h),color);
+    }
     public void avatar(Player player,float x,float y,float size){
         var id=java.util.UUID.fromString(player.id());
         org.mods.gd656killicon.client.profile.ProfileClient.avatar(graphics,
@@ -83,7 +87,12 @@ final class MinecraftScoreboardCanvas implements Canvas {
         graphics.pose().popPose();
     }
     public void clip(float x,float y,float w,float h) {
-        graphics.enableScissor(Math.round(offsetX+x*scale),Math.round(offsetY+y*scale),Math.round(offsetX+(x+w)*scale),Math.round(offsetY+(y+h)*scale));
+        // Floor/ceil instead of round so the scissor never eats the outer pixel of a row frame.
+        graphics.enableScissor((int)Math.floor(offsetX+x*scale),(int)Math.floor(offsetY+y*scale),
+            (int)Math.ceil(offsetX+(x+w)*scale),(int)Math.ceil(offsetY+(y+h)*scale));
+    }
+    public float pixel() {
+        return 1f/Math.max(0.05f,scale*Math.max(1f,(float)minecraft.getWindow().getGuiScale()));
     }
     public void unclip(){graphics.disableScissor();}
 }

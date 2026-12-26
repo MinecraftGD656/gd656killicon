@@ -53,8 +53,8 @@ public final class BattlefieldDeploymentLayout {
             c.rect(r.x(),r.y(),r.w(),r.h(),bg);
             int fg=hover||a==Action.DEPLOY&&t==Theme.BF2042?0xff0c2225:active?ink:0xff7c898a;
             if(t==Theme.BF1)c.rect(r.x(),r.y()+r.h()-2,r.w(),2,active?0xffe7e8e1:0xff748184);
-            else outline(c,r,active?0x907f9b9e:0x405f767c,1);
-            if(t==Theme.BF6&&a==Action.DEPLOY){outline(c,new Rect(r.x()+7,r.y()+7,r.w()-14,r.h()-14),0x607f9b9e,1);}
+            else c.hairline(r,active?0x907f9b9e:0x405f767c);
+            if(t==Theme.BF6&&a==Action.DEPLOY){c.hairline(new Rect(r.x()+7,r.y()+7,r.w()-14,r.h()-14),0x607f9b9e);}
             String label=switch(a){case LOADOUT->"自定义配装";case VEHICLE->"载具部署";case TEAM->d.switchLabel;case DEPLOY->d.remaining>0?"部署准备  "+d.remaining+"s":d.selected.isBlank()?"选择出生点":"部署";};
             float size=a==Action.DEPLOY&&t!=Theme.BF1?29:18;
             c.fitted(label,Face.HEADING,size,new Rect(r.x()+10,r.y(),r.w()-20,r.h()),fg,Align.CENTER);
@@ -72,7 +72,7 @@ public final class BattlefieldDeploymentLayout {
         for(int i=0;i<82;i++){float y=70+i*10;c.rect(36,y,i%5==0?8:4,1,i%5==0?0xa0c3d1d8:0x504a778a);}
         c.fitted("FOV "+d.fov+"°",Face.NUMBER,17,new Rect(68,915,200,27),ink,Align.LEFT);
         for(float x:new float[]{36,1884}){c.line(x-4,51,x+4,51,1,ink);c.line(x,47,x,55,1,ink);}
-        outline(c,new Rect(1776,89,80,77),0x808b9fa9,1);
+        c.hairline(new Rect(1776,89,80,77),0x808b9fa9);
         c.rect(1508,542,344,35,0xf0080e13);
         c.fitted(d.selected.isBlank()?"选择出生点":d.selected,Face.TEXT,19,new Rect(1520,542,320,35),accent,Align.CENTER);
         c.preview(preview(Theme.BF6));corners(c,preview(Theme.BF6),ink);
@@ -149,7 +149,7 @@ public final class BattlefieldDeploymentLayout {
             c.rect(r.x(),r.y(),r.w()/3,r.h(),a|0x244f86);c.rect(r.x()+r.w()/3,r.y(),r.w()/3,r.h(),a|0xeeeee7);c.rect(r.x()+r.w()*2/3,r.y(),r.w()/3,r.h(),a|0xb83d38);
         }else if(name.contains("美")||name.contains("united states")||name.equals("us")){c.sprite("bf1_friendly",r,a|0xffffff);return;}
         else{c.rect(r.x(),r.y(),r.w(),r.h(),(Math.round((a>>>24)*.376f)<<24)|0x5d7380);c.line(r.x()+r.w()*.28f,r.y()+r.h()*.2f,r.x()+r.w()*.28f,r.y()+r.h()*.8f,1,a|0xd8e3e5);}
-        outline(c,r,(Math.round((a>>>24)*.596f)<<24)|0xd4d7d4,1);
+        c.hairline(r,(Math.round((a>>>24)*.596f)<<24)|0xd4d7d4);
     }
     private static void factionBadge(Canvas c,String team,Rect r,int ink){
         String name=team==null?"":team.toLowerCase(java.util.Locale.ROOT);
@@ -194,6 +194,5 @@ public final class BattlefieldDeploymentLayout {
     }
     private static void help(Canvas c,float x,float y,int color){String[] keys={"滚轮","左键","双击","Alt"},rows={"缩放战场","选择出生点","确认部署","切换目标"};for(int i=0;i<rows.length;i++){Rect key=new Rect(x,y+i*43+3,34,27);c.rect(key.x(),key.y(),key.w(),key.h(),0xb1bacbd3);c.fitted(keys[i],Face.HEADING,14,key,0xff122633,Align.CENTER);c.fitted(rows[i],Face.TEXT,20,new Rect(x+48,y+i*43,320,33),color,Align.LEFT);}}
     private static void gauge(Canvas c,Gauge g,float x,float y,float w,float h,int color){c.rect(x,y,w,h,0x35000000|(color&0xffffff));if(g.fraction()>=0)c.rect(x,y,w*g.fraction(),h,color);}
-    private static void outline(Canvas c,Rect r,int color,float size){c.rect(r.x(),r.y(),r.w(),size,color);c.rect(r.x(),r.y()+r.h()-size,r.w(),size,color);c.rect(r.x(),r.y(),size,r.h(),color);c.rect(r.x()+r.w()-size,r.y(),size,r.h(),color);}
     private static void corners(Canvas c,Rect r,int color){for(int dx:new int[]{0,1})for(int dy:new int[]{0,1}){float x=r.x()+dx*r.w(),y=r.y()+dy*r.h();c.line(x,y,x+(dx==0?22:-22),y,1,color);c.line(x,y,x,y+(dy==0?22:-22),1,color);}}
 }

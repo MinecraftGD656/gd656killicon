@@ -29,6 +29,8 @@ public final class ConquestMatchDecoder {
         }
         Gauge a=supported?new Gauge(raw.scoreA(),raw.goalA(),labelA,asymmetric&&raw.scoreA()==-1):Gauge.unknown();
         Gauge b=supported?new Gauge(raw.scoreB(),raw.goalB(),labelB):Gauge.unknown();
+        // Breakthrough reads the right gauge as a stage counter, so the number carries its own word.
+        if(method.equals("BREAKTHROUGH"))b=new Gauge(raw.scoreB(),raw.goalB(),labelB,false,"阶段 ");
         if(method.equals("GUNMASTER")) {
             a=new Gauge(stage(raw.extraPayload(),"selfstage"),raw.goalA(),"个人阶段");
             b=new Gauge(stage(raw.extraPayload(),"teamstage"),raw.goalB(),"队伍阶段");

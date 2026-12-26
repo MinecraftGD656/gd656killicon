@@ -91,10 +91,7 @@ public class InfiniteGridWidget {
     }
 
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, List<ScrollingIcon> icons) {
-        guiGraphics.fill(x, y, x + width, y + 1, BORDER_COLOR);
-        guiGraphics.fill(x, y + height - 1, x + width, y + height, BORDER_COLOR);
-        guiGraphics.fill(x, y, x + 1, y + height, BORDER_COLOR);
-        guiGraphics.fill(x + width - 1, y, x + width, y + height, BORDER_COLOR);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.hairline(guiGraphics, x, y, width, height, BORDER_COLOR);
         
         org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x + 1, y + 1, x + width - 1, y + height - 1);
         

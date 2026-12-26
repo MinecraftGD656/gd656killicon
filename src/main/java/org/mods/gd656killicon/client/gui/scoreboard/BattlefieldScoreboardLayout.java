@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.scoreboard;
 
 import java.util.List;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldPovOverlay;
 
 /** Reference-space geometry. Both the Minecraft view and the visual fixture use this renderer. */
 public final class BattlefieldScoreboardLayout {
@@ -66,8 +67,9 @@ public final class BattlefieldScoreboardLayout {
     }
     public interface Canvas {
         void rect(float x, float y, float width, float height, int color);
-        default void panel(float x,float y,float width,float height,int color){rect(x,y,width,height,color);}
-        default float pixel(){return 1;}
+        /** Panel background drawn above the board; falls back to a plain rect. */
+        void panel(float x, float y, float width, float height, int color);
+        default float pixel(){return 1f;}
         /** y is the top of the font's cap-height box. */
         void text(String text, Face face, float size, float x, float y, int color, Align align);
         void trackedText(String text, Face face, float size, float tracking, float x, float y, int color, Align align);
@@ -120,18 +122,21 @@ public final class BattlefieldScoreboardLayout {
     }
 
     private static void bf6(Canvas c, View v) {
-        c.sprite("bf6_conquest", 64, 32, 64, 64, WHITE);
-        c.text(v.match().mode(), Face.TEXT, 23, 140, 42, WHITE, Align.LEFT);
-        c.text(v.match().map(), Face.TEXT, 19, 140, 68, WHITE, Align.LEFT);
-        c.text("MATCH TIME", Face.TEXT, 24, 1778, 44, WHITE, Align.RIGHT);
-        c.text(v.match().time(), Face.NUMBER, 20, 1778, 70, WHITE, Align.RIGHT);
-        c.sprite("bf6_hourglass", 1792, 32, 64, 64, 0xff9bafb7);
-        c.rect(684, 54, 76, 34, 0x70284052);
-        c.text(v.match().leftTickets(), Face.NUMBER, 30, 727, 59, 0xff6ce9ff, Align.CENTER);
-        gauge(c,v.match().leftGauge(),776,65,180,12,0x9055d8eb);
-        gauge(c,v.match().rightGauge(),963,65,180,12,0x90fb765b);
-        c.text(v.match().rightTickets(), Face.NUMBER, 30, 1195, 59, CORAL, Align.CENTER);
-        objectives(c,v.match(),620,104,680,48,8,BF6_BLUE);
+        // 部署界面里抬头元素（玩法提示、比分、据点、MATCH TIME）与部署界面自身重复，此时只保留队伍面板与底部提示。
+        if (!BattlefieldPovOverlay.deploying()) {
+            c.sprite("bf6_conquest", 64, 32, 64, 64, WHITE);
+            c.text(v.match().mode(), Face.TEXT, 23, 140, 42, WHITE, Align.LEFT);
+            c.text(v.match().map(), Face.TEXT, 19, 140, 68, WHITE, Align.LEFT);
+            c.text("MATCH TIME", Face.TEXT, 24, 1778, 44, WHITE, Align.RIGHT);
+            c.text(v.match().time(), Face.NUMBER, 20, 1778, 70, WHITE, Align.RIGHT);
+            c.sprite("bf6_hourglass", 1792, 32, 64, 64, 0xff9bafb7);
+            c.rect(684, 54, 76, 34, 0x70284052);
+            c.text(v.match().leftTickets(), Face.NUMBER, 30, 727, 59, 0xff6ce9ff, Align.CENTER);
+            gauge(c,v.match().leftGauge(),776,65,180,12,0x9055d8eb);
+            gauge(c,v.match().rightGauge(),963,65,180,12,0x90fb765b);
+            c.text(v.match().rightTickets(), Face.NUMBER, 30, 1195, 59, CORAL, Align.CENTER);
+            objectives(c,v.match(),620,104,680,48,8,BF6_BLUE);
+        }
         for(int i=0;i<v.panels().size();i++)bf6Board(c,v.panels().get(i),i,v.panels().size());
         c.sprite("mouse", 849, 1012, 17, 23, WHITE);
         c.text(v.interactive() ? "EXIT SCOREBOARD" : "FULL SCOREBOARD", Face.TEXT, 24, 877, 1014, WHITE, Align.LEFT);
@@ -166,7 +171,7 @@ public final class BattlefieldScoreboardLayout {
             c.cell(Integer.toString(i + 1), Face.NUMBER, 17, x + 20, y + 19,30, color, Align.CENTER);
             c.avatar(p,x+40,y+7,24);
             c.clip(x + 72, y, 382+extra, 38);
-            c.cell(playerLabel(p), !p.online()||p.spectator()?Face.ITALIC:Face.TEXT, 17, x + 72, y + 19,382+extra, color, Align.LEFT);
+            c.cell(p.name(), !p.online()||p.spectator()?Face.ITALIC:Face.TEXT, 17, x + 72, y + 19,382+extra, color, Align.LEFT);
             c.unclip();
             c.cell(p.ping() < 0 ? DASH : Integer.toString(p.ping()), Face.NUMBER, 14, x + 514+extra, y + 19,52, p.ping() > 150 ? CORAL : color, Align.RIGHT);
             c.sprite("monitor", x + 525+extra, y + 11, 18, 17, color);
@@ -259,7 +264,7 @@ public final class BattlefieldScoreboardLayout {
             c.cell("" + (i + 1), Face.NUMBER, 14, x + 22, y + 15,32, color, Align.CENTER);
             c.avatar(p,x+51,y+4,21);
             c.clip(x + 78, y, 220+extra, 30);
-            c.cell(playerLabel(p), !p.online()||p.spectator()?Face.ITALIC:Face.HEADING, 14, x + 78, y + 15,220+extra, color, Align.LEFT);
+            c.cell(p.name(), !p.online()||p.spectator()?Face.ITALIC:Face.HEADING, 14, x + 78, y + 15,220+extra, color, Align.LEFT);
             c.unclip();
             String[] values = {"" + p.score(), "" + p.kills(), "" + p.deaths(), "" + p.assists(), "" + p.revives(), DASH, DASH};
             for (int j = 0; j < values.length; j++) c.cell(values[j], Face.NUMBER, 15, x + cols[j]+extra, y + 15,j==0?88:38, color, Align.CENTER);
@@ -295,7 +300,7 @@ public final class BattlefieldScoreboardLayout {
             c.cell("" + (i + 1), Face.NUMBER, 14, x + 48, y + 11.5f,38, color, Align.RIGHT);
             c.avatar(p,x+66,y+2,19);
             c.clip(x + 102, y, 398+extra, 23);
-            c.cell(playerLabel(p), !p.online()||p.spectator()?Face.ITALIC:Face.TEXT, 14, x + 102, y + 11.5f,398+extra, color, Align.LEFT);
+            c.cell(p.name(), !p.online()||p.spectator()?Face.ITALIC:Face.TEXT, 14, x + 102, y + 11.5f,398+extra, color, Align.LEFT);
             c.unclip();
             c.cell(DASH, Face.TEXT, 14, x + 544+extra, y + 11.5f,28, color, Align.CENTER);
             c.cell("" + p.kills(), Face.NUMBER, 14, x + 580+extra, y + 11.5f,30, color, Align.CENTER);
@@ -345,10 +350,11 @@ public final class BattlefieldScoreboardLayout {
         if (b.players().isEmpty()) c.text(DASH, Face.TEXT, 24, box.x() + box.width() / 2, box.y() + 28, color, Align.CENTER);
     }
     private static void frame(Canvas c, float x, float y, float w, float h, float t, int color) {
-        float stroke=Math.max(t,c.pixel());
+        // A hairline thinner than one physical pixel is sampled away by the rasterizer, which used
+        // to drop the left or right edge of the self row; never go below one screen pixel.
+        float stroke = Math.max(t, c.pixel());
         c.rect(x, y, w, stroke, color); c.rect(x, y + h - stroke, w, stroke, color);
         c.rect(x, y, stroke, h, color); c.rect(x + w - stroke, y, stroke, h, color);
     }
-    private static String playerLabel(Player player){return "["+(!player.online()?"离线":player.spectator()?"旁观":"在线")+"] "+player.name();}
     private static String number(int n) { return String.format(java.util.Locale.ROOT, "%,d", n); }
 }

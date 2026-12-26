@@ -249,12 +249,14 @@ public class ConfigScreenHeader {
     }
     
     private void drawBorderRect(GuiGraphics guiGraphics, int x1, int y1, int x2, int y2, int color) {
-        guiGraphics.fill(x1, y1, x2, y1 + 1, color);         guiGraphics.fill(x1, y2 - 1, x2, y2, color);         guiGraphics.fill(x1, y1, x1 + 1, y2, color);         guiGraphics.fill(x2 - 1, y1, x2, y2, color);     }
+        org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.hairline(guiGraphics, x1, y1, x2 - x1, y2 - y1, color);
+    }
 
     private void drawBorderRectNoTop(GuiGraphics guiGraphics, int x1, int y1, int x2, int y2, int color) {
-        guiGraphics.fill(x1, y2 - 1, x2, y2, color);
-        guiGraphics.fill(x1, y1, x1 + 1, y2, color);
-        guiGraphics.fill(x2 - 1, y1, x2, y2, color);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.stroke(guiGraphics, x1, y1, x2 - x1, y2 - y1, color,
+            org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.HAIRLINE_SCREEN_PX,
+            org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.EDGE_ALL
+                & ~org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.EDGE_TOP);
     }
 
 

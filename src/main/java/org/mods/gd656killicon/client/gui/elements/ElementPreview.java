@@ -327,10 +327,7 @@ public class ElementPreview {
         guiGraphics.fill(localX, localY, localX + width, localY + height, fillColor);
 
         if (hoverProgress < 1.0f) {
-            guiGraphics.fill(localX, localY, localX + width, localY + 1, borderColor);
-            guiGraphics.fill(localX, localY + height - 1, localX + width, localY + height, borderColor);
-            guiGraphics.fill(localX, localY + 1, localX + 1, localY + height - 1, borderColor);
-            guiGraphics.fill(localX + width - 1, localY + 1, localX + width, localY + height - 1, borderColor);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldRectStroke.hairline(guiGraphics, localX, localY, width, height, borderColor);
         }
 
         if (hoverProgress > 0.001f) {
