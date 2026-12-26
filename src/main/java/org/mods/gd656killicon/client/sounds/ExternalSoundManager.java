@@ -3,6 +3,7 @@ package org.mods.gd656killicon.client.sounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -19,8 +20,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,13 +33,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.Future;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -55,11 +55,11 @@ public class ExternalSoundManager {
     private static final Map<String, Boolean> BLOCKING_STATUS = new ConcurrentHashMap<>();
     private static final ThreadPoolExecutor SOUND_IO_THREAD_POOL = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
         new LinkedBlockingQueue<>(), createThreadFactory("gd656-sound-io"));
-    private static final ExecutorService SOUND_PLAYBACK_THREAD_POOL = Executors.newFixedThreadPool(8, createThreadFactory("gd656-sound-play"));
-    private static final Semaphore VOICES = new Semaphore(8);
-    private static final AtomicLong PLAY_GENERATION = new AtomicLong();
-    private static final Set<SourceDataLine> PLAYING_LINES = ConcurrentHashMap.newKeySet();
-    private static volatile float playbackMaster = 1;
+    /** 原版 streaming 通道池上限是 clamp(sqrt(总通道数), 2, 8)，这里预留 2 路给音乐/唱片。 */
+    private static final int MAX_VOICES = 6;
+    private static final Object VOICE_LOCK = new Object();
+    /** 已交给原版 SoundEngine 播放的音效实例，按播放先后排列，池满时牺牲最旧的。 */
+    private static final Deque<ExternalSoundInstance> ACTIVE = new ArrayDeque<>();
     private static volatile int playbackVolume = 100;
     private static final long SOUND_COOLDOWN = 10_000_000L;
     private static final String[] DEFAULT_SOUNDS = {
@@ -336,9 +336,10 @@ public class ExternalSoundManager {
         String preset = ConfigManager.getCurrentPresetId();
         boolean fresh = java.util.Objects.equals(preset, SOUND_BANKS.requested());
         cancelReload();
-        stopTransientSounds();
         var ticket = SOUND_BANKS.request(preset, fresh);
         if (ticket.ready()) return;
+        // 只有确实要重载音效库时才打断正在播的音效：同一预设已经就绪时不该停音
+        stopTransientSounds();
         pendingReload = SOUND_IO_THREAD_POOL.submit(() -> {
             try {
                 ensureSoundFilesForPreset(preset, false);
@@ -1010,10 +1011,6 @@ public class ExternalSoundManager {
         return new SoundData(decoded.pcm(), decoded.format());
     }
 
-    private static final Map<String, Long> SOUND_START_TIMES = new ConcurrentHashMap<>();
-    private static final Map<String, Long> SOUND_DURATIONS_MS = new ConcurrentHashMap<>();
-    private static final Map<String, java.util.concurrent.atomic.AtomicInteger> ACTIVE_PLAY_COUNTS = new ConcurrentHashMap<>();
-
     public static void playSound(String name) {
         playSound(name, false);
     }
@@ -1025,88 +1022,119 @@ public class ExternalSoundManager {
     public static void playSound(String name, boolean blocking, float volumeMultiplier) {
         if (!ClientConfigManager.isEnableSound()) return;
         updatePlaybackVolume(Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER));
-        if (BattlefieldAudioMix.gain(playbackMaster, playbackVolume, volumeMultiplier) <= 0) return;
+        if (playbackGain(volumeMultiplier) <= 0) return;
         SoundData data = getSoundData(name);
-        if (data == null || !VOICES.tryAcquire()) return;
+        if (data == null) return;
         long now = System.nanoTime();
         synchronized (SOUND_LAST_PLAY_TIMES) {
             Long last = SOUND_LAST_PLAY_TIMES.get(name);
-            if (last != null && now - last < SOUND_COOLDOWN || blocking && BLOCKING_STATUS.putIfAbsent(name, true) != null) {
-                VOICES.release(); return;
-            }
+            if (last != null && now - last < SOUND_COOLDOWN || blocking && BLOCKING_STATUS.putIfAbsent(name, true) != null) return;
             SOUND_LAST_PLAY_TIMES.put(name, now);
         }
-        long generation = PLAY_GENERATION.get();
-        long frameLength = data.pcmData.length / data.format.getFrameSize();
-        SOUND_DURATIONS_MS.put(name, (long)(frameLength / data.format.getFrameRate() * 1000));
-        ACTIVE_PLAY_COUNTS.compute(name, (key, count) -> {
-            if (count == null) count = new java.util.concurrent.atomic.AtomicInteger(0);
-            count.incrementAndGet(); return count;
-        });
-        SOUND_START_TIMES.put(name, now);
-        SOUND_PLAYBACK_THREAD_POOL.execute(() -> {
-            SourceDataLine line = null;
-            try {
-                if (generation != PLAY_GENERATION.get()) return;
-                DataLine.Info info = new DataLine.Info(SourceDataLine.class, data.format);
-                if (!AudioSystem.isLineSupported(info)) return;
-                line = (SourceDataLine)AudioSystem.getLine(info);
-                line.open(data.format); PLAYING_LINES.add(line); line.start();
-                int frameSize = data.format.getFrameSize();
-                int chunk = Math.max(frameSize, (int)(data.format.getFrameRate() * .02f) * frameSize);
-                byte[] mixed = new byte[chunk];
-                for (int offset = 0; offset < data.pcmData.length && generation == PLAY_GENERATION.get(); offset += chunk) {
-                    float gain = BattlefieldAudioMix.gain(playbackMaster, playbackVolume, volumeMultiplier);
-                    if (gain <= 0) break;
-                    int length = Math.min(chunk, data.pcmData.length - offset);
-                    BattlefieldAudioMix.scale(data.pcmData, offset, mixed, length, gain);
-                    int written = 0;
-                    while (written < length && generation == PLAY_GENERATION.get()) {
-                        int count = line.write(mixed, written, length - written);
-                        if (count <= 0) break;
-                        written += count;
-                    }
-                }
-                if (generation == PLAY_GENERATION.get()) line.drain();
-            } catch (Exception e) {
-                if (generation == PLAY_GENERATION.get()) ClientMessageLogger.error("sound playback failed: %s", e.getMessage());
-            } finally {
-                if (line != null) { PLAYING_LINES.remove(line); line.close(); }
-                if (blocking && generation == PLAY_GENERATION.get()) BLOCKING_STATUS.remove(name);
-                ACTIVE_PLAY_COUNTS.computeIfPresent(name, (key, count) -> {
-                    return count.decrementAndGet() <= 0 ? null : count;
-                });
-                VOICES.release();
+        ExternalSoundInstance instance = new ExternalSoundInstance(name, data, volumeMultiplier);
+        Minecraft minecraft = Minecraft.getInstance();
+        SoundManager manager = minecraft.getSoundManager();
+        List<ExternalSoundInstance> sacrificed = new ArrayList<>();
+        synchronized (VOICE_LOCK) {
+            for (Iterator<ExternalSoundInstance> it = ACTIVE.iterator(); it.hasNext(); ) {
+                ExternalSoundInstance old = it.next();
+                if (!old.expired(now)) continue;
+                it.remove();
+                BLOCKING_STATUS.remove(old.soundName());
             }
-        });
+            while (ACTIVE.size() >= MAX_VOICES) {
+                ExternalSoundInstance victim = pickVictim();
+                if (victim == null) break;
+                ACTIVE.remove(victim);
+                BLOCKING_STATUS.remove(victim.soundName());
+                sacrificed.add(victim);
+            }
+            ACTIVE.addLast(instance);
+        }
+        for (ExternalSoundInstance victim : sacrificed) {
+            victim.stop();
+            manager.stop(victim);
+        }
+        manager.play(instance);
+        if (!manager.isActive(instance)) {
+            // 原版通道池真的满了时 SoundEngine 会静默放弃，这里是唯一能察觉到的地方
+            synchronized (VOICE_LOCK) { ACTIVE.remove(instance); }
+            BLOCKING_STATUS.remove(name);
+        }
     }
 
+    /** 池满时优先牺牲最旧的命中音，其次才是最旧的实例：总是保新丢旧，关键音效不会被命中音挤掉。 */
+    private static ExternalSoundInstance pickVictim() {
+        ExternalSoundInstance oldest = null;
+        for (ExternalSoundInstance instance : ACTIVE) {
+            if (oldest == null) oldest = instance;
+            if (isTransientSound(instance.soundName())) return instance;
+        }
+        return oldest;
+    }
+
+    /** 命中音（高频、低价值）允许被抢占。 */
+    private static boolean isTransientSound(String name) {
+        String preset = ConfigManager.getCurrentPresetId();
+        return name.equals(getSelectedSoundBaseName(preset, SLOT_COMMON_HIT))
+            || name.equals(getSelectedSoundBaseName(preset, SLOT_COMMON_HEADSHOT_HIT));
+    }
+
+    /** 原版 SoundEngine 已用 MASTER 音量做 listener 增益，这里只叠加模组音量与倍率（允许 &gt;1.0）。 */
+    static float playbackGain(float multiplier) {
+        return BattlefieldAudioMix.gain(1.0F, playbackVolume, multiplier);
+    }
+
+    public static boolean isPlaybackEnabled() {
+        return ClientConfigManager.isEnableSound() && playbackVolume > 0;
+    }
+
+    /** @param master 原版主音量，仅保留签名；增益由 SoundEngine 的 listener 处理。 */
     public static void updatePlaybackVolume(float master) {
-        playbackMaster = Math.max(0, Math.min(1, master));
         playbackVolume = ClientConfigManager.getSoundVolume();
-        if (playbackMaster <= 0 || playbackVolume <= 0 || !ClientConfigManager.isEnableSound()) stopTransientSounds();
+        if (!isPlaybackEnabled()) stopTransientSounds();
     }
 
     public static void stopTransientSounds() {
-        PLAY_GENERATION.incrementAndGet();
+        List<ExternalSoundInstance> drops;
+        synchronized (VOICE_LOCK) {
+            drops = new ArrayList<>(ACTIVE);
+            ACTIVE.clear();
+        }
         BLOCKING_STATUS.clear();
-        for (SourceDataLine line : PLAYING_LINES) { line.stop(); line.flush(); line.close(); }
+        if (drops.isEmpty()) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.execute(() -> {
+            SoundManager manager = minecraft.getSoundManager();
+            for (ExternalSoundInstance instance : drops) {
+                instance.stop();
+                manager.stop(instance);
+            }
+        });
     }
 
     public static boolean isSoundPlaying(String name) {
-        java.util.concurrent.atomic.AtomicInteger count = ACTIVE_PLAY_COUNTS.get(name);
-        return count != null && count.get() > 0;
+        long now = System.nanoTime();
+        synchronized (VOICE_LOCK) {
+            for (ExternalSoundInstance instance : ACTIVE) {
+                if (instance.soundName().equals(name) && !instance.expired(now)) return true;
+            }
+        }
+        return false;
     }
 
     public static float getSoundProgress(String name) {
-        if (!isSoundPlaying(name)) return 0.0f;
-        Long start = SOUND_START_TIMES.get(name);
-        Long duration = SOUND_DURATIONS_MS.get(name);
-        if (start == null || duration == null || duration == 0) return 0.0f;
-        
-        long elapsed = (System.nanoTime() - start) / 1_000_000L;
-        float progress = (float) elapsed / duration;
-        return Math.min(1.0f, Math.max(0.0f, progress));
+        long now = System.nanoTime();
+        synchronized (VOICE_LOCK) {
+            for (ExternalSoundInstance instance : ACTIVE) {
+                if (!instance.soundName().equals(name)) continue;
+                long duration = instance.durationNanos();
+                if (duration <= 0) continue;
+                float progress = (float) ((now - instance.startNanos()) / (double) duration);
+                return Math.min(1.0f, Math.max(0.0f, progress));
+            }
+        }
+        return 0.0f;
     }
 
     private static void backupFileIfNeeded(Map<String, SoundBackup> presetBackups, Path path) throws IOException {
