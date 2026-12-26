@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -75,6 +76,14 @@ public class Battlefield1Renderer implements IHudRenderer {
         if (displayQueue.size() < MAX_QUEUE_SIZE) {
             displayQueue.offer(context);
         }
+    }
+
+    @Override
+    public void resetPreview() {
+        displayQueue.clear();
+        startTime = -1;
+        lastSwitchTime = 0;
+        isVisible = false;
     }
 
     private void processContext(TriggerContext context) {
@@ -287,9 +296,9 @@ public class Battlefield1Renderer implements IHudRenderer {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
 
-        int weaponW = font.width(weaponName);
-        int victimW = font.width(victimName);
-        int healthW = font.width(healthText);
+        int weaponW = BattlefieldFeedbackFont.width(font,weaponName);
+        int victimW = BattlefieldFeedbackFont.width(font,victimName);
+        int healthW = BattlefieldFeedbackFont.width(font,healthText);
         int fontH = font.lineHeight;
 
         float effWeaponW = weaponW * scaleWeapon;
@@ -331,7 +340,7 @@ public class Battlefield1Renderer implements IHudRenderer {
         
         if (this.killType == KillType.DESTROY_VEHICLE) {
             String destroyText = net.minecraft.client.resources.language.I18n.get("gd656killicon.client.text.vehicle_destroyed");
-            destroyW = font.width(destroyText) * scaleVictim;
+            destroyW = BattlefieldFeedbackFont.width(font,destroyText) * scaleVictim;
             destroyH = font.lineHeight * scaleVictim;
             destroyY = midY - destroyH / 2.0f;
             destroyX = healthX - borderSize - destroyW;
@@ -451,7 +460,7 @@ public class Battlefield1Renderer implements IHudRenderer {
         pose.scale(scale, scale, 1.0f);
         
         int color = (alpha << 24) | (colorRGB & 0x00FFFFFF);
-        guiGraphics.drawString(font, text, 0, 0, color, true); 
+        BattlefieldFeedbackFont.draw(guiGraphics,font,text,0,0,color,false); 
         
         pose.popPose();
     }

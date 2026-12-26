@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.elements;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import org.mods.gd656killicon.client.config.ClientConfigManager;
 
@@ -102,7 +103,7 @@ public class GDTextRenderer {
         guiGraphics.pose().pushPose();
         
         if (useOwnScissorAndScroll) {
-            guiGraphics.enableScissor(x1, y1, x2, y2);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x1, y1, x2, y2);
         }
 
         float scale = fontSize; 
@@ -156,9 +157,9 @@ public class GDTextRenderer {
             String line = lines.get(i);
             float lineX = 0;
             if (centered) {
-                lineX = (maxWidth - minecraft.font.width(line)) / 2.0f;
+                lineX = (maxWidth - BattlefieldUiTheme.textWidth(line)) / 2.0f;
             }
-            guiGraphics.drawString(minecraft.font, line, (int)lineX, i * 9, overrideColor != null ? overrideColor : color, true);
+            BattlefieldUiTheme.drawText(guiGraphics, line, (int)lineX, i * BattlefieldUiTheme.textHeight(), overrideColor != null ? overrideColor : color);
         }
     }
 
@@ -169,24 +170,24 @@ public class GDTextRenderer {
         for (ColoredText ct : coloredTexts) {
             String remaining = ct.text;
             while (!remaining.isEmpty()) {
-                int count = minecraft.font.width(remaining) > (maxWidth - currentX) ? 
-                            minecraft.font.plainSubstrByWidth(remaining, (int)(maxWidth - currentX)).length() : 
+                int count = BattlefieldUiTheme.textWidth(remaining) > (maxWidth - currentX) ? 
+                            BattlefieldUiTheme.truncate(remaining, (int)(maxWidth - currentX)).length() : 
                             remaining.length();
                 
                 if (count == 0 && currentX > 0) {                     currentX = 0;
-                    yOffset += 9;
+                    yOffset += BattlefieldUiTheme.textHeight();
                     continue;
                 }
                 
                 String part = remaining.substring(0, Math.max(1, count));
-                guiGraphics.drawString(minecraft.font, part, (int)currentX, yOffset, overrideColor != null ? overrideColor : ct.color, true);
+                BattlefieldUiTheme.drawText(guiGraphics, part, (int)currentX, yOffset, overrideColor != null ? overrideColor : ct.color);
                 
-                currentX += minecraft.font.width(part);
+                currentX += BattlefieldUiTheme.textWidth(part);
                 remaining = remaining.substring(part.length());
                 
                 if (currentX >= maxWidth - 1) {
                     currentX = 0;
-                    yOffset += 9;
+                    yOffset += BattlefieldUiTheme.textHeight();
                 }
             }
         }
@@ -208,7 +209,7 @@ public class GDTextRenderer {
             for (int i = 0; i < paragraph.length(); i++) {
                 char c = paragraph.charAt(i);
                 String nextText = currentLine.toString() + c;
-                if (minecraft.font.width(nextText) > maxWidth && currentLine.length() > 0) {
+                if (BattlefieldUiTheme.textWidth(nextText) > maxWidth && currentLine.length() > 0) {
                     lines.add(currentLine.toString());
                     currentLine = new StringBuilder();
                 }
@@ -224,9 +225,9 @@ public class GDTextRenderer {
     private void renderScrollingText(GuiGraphics guiGraphics, float dt, float maxWidth) {
         int textWidth = 0;
         if (coloredTexts == null) {
-            textWidth = minecraft.font.width(text);
+            textWidth = BattlefieldUiTheme.textWidth(text);
         } else {
-            for (ColoredText ct : coloredTexts) textWidth += minecraft.font.width(ct.text);
+            for (ColoredText ct : coloredTexts) textWidth += BattlefieldUiTheme.textWidth(ct.text);
         }
         
         if (textWidth <= maxWidth + 1) {             drawInternal(guiGraphics, 0, 0, maxWidth);
@@ -281,31 +282,31 @@ public class GDTextRenderer {
         if (coloredTexts == null) {
             float drawX = x;
             if (centered && !isCurrentlyScrolling()) {
-                drawX += (containerWidth - minecraft.font.width(text)) / 2.0f;
+                drawX += (containerWidth - BattlefieldUiTheme.textWidth(text)) / 2.0f;
             }
-            guiGraphics.drawString(minecraft.font, text, (int)drawX, y, overrideColor != null ? overrideColor : color, true);
+            BattlefieldUiTheme.drawText(guiGraphics, text, (int)drawX, y, overrideColor != null ? overrideColor : color);
         } else {
             float currentX = x;
             if (centered && !isCurrentlyScrolling()) {
                 float totalWidth = 0;
-                for (ColoredText ct : coloredTexts) totalWidth += minecraft.font.width(ct.text);
+                for (ColoredText ct : coloredTexts) totalWidth += BattlefieldUiTheme.textWidth(ct.text);
                 currentX += (containerWidth - totalWidth) / 2.0f;
             }
             for (ColoredText ct : coloredTexts) {
-                guiGraphics.drawString(minecraft.font, ct.text, (int)currentX, y, overrideColor != null ? overrideColor : ct.color, true);
-                currentX += minecraft.font.width(ct.text);
+                BattlefieldUiTheme.drawText(guiGraphics, ct.text, (int)currentX, y, overrideColor != null ? overrideColor : ct.color);
+                currentX += BattlefieldUiTheme.textWidth(ct.text);
             }
         }
     }
 
     private void drawEllipsizedInternal(GuiGraphics guiGraphics, int x, int y, float maxWidth) {
         String ellipsis = "...";
-        int ellipsisWidth = minecraft.font.width(ellipsis);
+        int ellipsisWidth = BattlefieldUiTheme.textWidth(ellipsis);
         int targetWidth = Math.max(0, (int) maxWidth - ellipsisWidth);
         if (coloredTexts == null) {
             String base = text == null ? "" : text;
-            String clipped = minecraft.font.plainSubstrByWidth(base, targetWidth);
-            guiGraphics.drawString(minecraft.font, clipped + ellipsis, x, y, overrideColor != null ? overrideColor : color, true);
+            String clipped = BattlefieldUiTheme.truncate(base, targetWidth);
+            BattlefieldUiTheme.drawText(guiGraphics, clipped + ellipsis, x, y, overrideColor != null ? overrideColor : color);
             return;
         }
         List<ColoredText> segments = buildEllipsizedColoredTexts(targetWidth);
@@ -313,11 +314,11 @@ public class GDTextRenderer {
         int lastColor = overrideColor != null ? overrideColor : (segments.isEmpty() ? color : segments.get(segments.size() - 1).color);
         for (ColoredText segment : segments) {
             int segmentColor = overrideColor != null ? overrideColor : segment.color;
-            guiGraphics.drawString(minecraft.font, segment.text, (int) currentX, y, segmentColor, true);
-            currentX += minecraft.font.width(segment.text);
+            BattlefieldUiTheme.drawText(guiGraphics, segment.text, (int) currentX, y, segmentColor);
+            currentX += BattlefieldUiTheme.textWidth(segment.text);
             lastColor = segmentColor;
         }
-        guiGraphics.drawString(minecraft.font, ellipsis, (int) currentX, y, lastColor, true);
+        BattlefieldUiTheme.drawText(guiGraphics, ellipsis, (int) currentX, y, lastColor);
     }
 
     private List<ColoredText> buildEllipsizedColoredTexts(int targetWidth) {
@@ -334,12 +335,12 @@ public class GDTextRenderer {
             if (remaining <= 0) {
                 break;
             }
-            String part = minecraft.font.plainSubstrByWidth(ct.text, remaining);
+            String part = BattlefieldUiTheme.truncate(ct.text, remaining);
             if (part == null || part.isEmpty()) {
                 break;
             }
             result.add(new ColoredText(part, ct.color));
-            used += minecraft.font.width(part);
+            used += BattlefieldUiTheme.textWidth(part);
             if (part.length() < ct.text.length()) {
                 break;
             }
@@ -350,9 +351,9 @@ public class GDTextRenderer {
     private boolean isCurrentlyScrolling() {
         int textWidth = 0;
         if (coloredTexts == null) {
-            textWidth = minecraft.font.width(text);
+            textWidth = BattlefieldUiTheme.textWidth(text);
         } else {
-            for (ColoredText ct : coloredTexts) textWidth += minecraft.font.width(ct.text);
+            for (ColoredText ct : coloredTexts) textWidth += BattlefieldUiTheme.textWidth(ct.text);
         }
         float scale = fontSize;
         float scaledWidth = width / scale;
@@ -360,7 +361,7 @@ public class GDTextRenderer {
     }
 
     public int getFinalHeight() {
-        if (!autoWrap) return (int)(9 * fontSize);
+        if (!autoWrap) return (int)Math.ceil(BattlefieldUiTheme.textHeight() * fontSize);
         
         float scale = fontSize;
         float scaledWidth = width / scale;
@@ -370,7 +371,7 @@ public class GDTextRenderer {
         }
         
         List<String> lines = wrapText(text, scaledWidth);
-        return (int)(lines.size() * 9 * scale);
+        return (int)Math.ceil(lines.size() * BattlefieldUiTheme.textHeight() * scale);
     }
 
     private int getMixedColorWrappedHeight(float maxWidth) {
@@ -379,8 +380,8 @@ public class GDTextRenderer {
         for (ColoredText ct : coloredTexts) {
             String remaining = ct.text;
             while (!remaining.isEmpty()) {
-                int count = minecraft.font.width(remaining) > (maxWidth - currentX) ? 
-                            minecraft.font.plainSubstrByWidth(remaining, (int)(maxWidth - currentX)).length() : 
+                int count = BattlefieldUiTheme.textWidth(remaining) > (maxWidth - currentX) ? 
+                            BattlefieldUiTheme.truncate(remaining, (int)(maxWidth - currentX)).length() : 
                             remaining.length();
                 if (count == 0 && currentX > 0) {
                     currentX = 0;
@@ -388,7 +389,7 @@ public class GDTextRenderer {
                     continue;
                 }
                 String part = remaining.substring(0, Math.max(1, count));
-                currentX += minecraft.font.width(part);
+                currentX += BattlefieldUiTheme.textWidth(part);
                 remaining = remaining.substring(part.length());
                 if (currentX >= maxWidth - 1 && !remaining.isEmpty()) {
                     currentX = 0;
@@ -396,7 +397,7 @@ public class GDTextRenderer {
                 }
             }
         }
-        return lines * 9;
+        return lines * BattlefieldUiTheme.textHeight();
     }
 
     public void setText(String text) {
@@ -405,6 +406,8 @@ public class GDTextRenderer {
             this.coloredTexts = null;
         }
     }
+
+    public void setFontSize(float value) { fontSize=value; }
 
     public void setColor(int color) {
         this.color = color;

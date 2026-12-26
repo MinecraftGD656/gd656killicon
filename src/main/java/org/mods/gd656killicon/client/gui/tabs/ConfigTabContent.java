@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.tabs;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -227,7 +228,7 @@ public abstract class ConfigTabContent {
     }
 
     protected void renderDynamicDescription(GuiGraphics guiGraphics, GDRowRenderer row, float partialTick) {
-        int area1Right = (minecraft.getWindow().getGuiScaledWidth() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
+        int area1Right = (org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int x1 = GuiConstants.DEFAULT_PADDING;
         
         int y1 = this.area1Bottom + GuiConstants.DEFAULT_PADDING;
@@ -244,7 +245,7 @@ public abstract class ConfigTabContent {
         dynamicTitleRenderer.render(guiGraphics, partialTick);
 
         int subY1 = y1 + titleHeight + GuiConstants.DEFAULT_PADDING / 2;
-        int buttonY = minecraft.getWindow().getGuiScaledHeight() - GuiConstants.DEFAULT_PADDING - GuiConstants.REGION_4_HEIGHT - 1 - GuiConstants.REGION_4_HEIGHT;
+        int buttonY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height() - GuiConstants.DEFAULT_PADDING - GuiConstants.REGION_4_HEIGHT - 1 - GuiConstants.REGION_4_HEIGHT;
         int subY2 = buttonY - GuiConstants.DEFAULT_PADDING;
         
         if (dynamicSubtitleRenderer == null) {
@@ -296,7 +297,7 @@ public abstract class ConfigTabContent {
                 int contentWidth = screenWidth - contentX - GuiConstants.DEFAULT_PADDING;
                 int contentHeight = screenHeight - contentY - GuiConstants.DEFAULT_PADDING;
 
-                guiGraphics.enableScissor(contentX, contentY, contentX + contentWidth, contentY + contentHeight);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX, contentY, contentX + contentWidth, contentY + contentHeight);
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, -scrollY, 0);
 
@@ -315,13 +316,13 @@ public abstract class ConfigTabContent {
         }
 
         Component noContent = Component.translatable("gd656killicon.client.gui.config.no_content");
-        int textWidth = minecraft.font.width(noContent);
+        int textWidth = BattlefieldUiTheme.textWidth(noContent);
         
         int area1Right = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int contentX = area1Right + GuiConstants.DEFAULT_PADDING + (screenWidth - area1Right - 2 * GuiConstants.DEFAULT_PADDING - textWidth) / 2;
         int contentY = GuiConstants.HEADER_HEIGHT + GuiConstants.GOLD_BAR_HEIGHT + GuiConstants.DEFAULT_PADDING + (screenHeight - (GuiConstants.HEADER_HEIGHT + GuiConstants.GOLD_BAR_HEIGHT + GuiConstants.DEFAULT_PADDING) - 9) / 2;
         
-        guiGraphics.drawString(minecraft.font, noContent, contentX, contentY, GuiConstants.COLOR_GRAY, true);
+        BattlefieldUiTheme.drawText(guiGraphics, noContent, contentX, contentY, GuiConstants.COLOR_GRAY);
     }
     
     public Component getTitle() {
@@ -453,7 +454,7 @@ public abstract class ConfigTabContent {
         }
         
         if (useDefaultScroll) {
-             int area1Right = (minecraft.getWindow().getGuiScaledWidth() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
+             int area1Right = (org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
              int contentX = area1Right + GuiConstants.DEFAULT_PADDING;
              if (mouseX > contentX) {
                  double adjustedMouseY = mouseY + scrollY;
@@ -510,7 +511,7 @@ public abstract class ConfigTabContent {
         }
 
         if (useDefaultScroll) {
-             int area1Right = (minecraft.getWindow().getGuiScaledWidth() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
+             int area1Right = (org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
              int contentX = area1Right + GuiConstants.DEFAULT_PADDING;
              if (mouseX > contentX) {
                  targetScrollY -= delta * GuiConstants.SCROLL_AMOUNT;

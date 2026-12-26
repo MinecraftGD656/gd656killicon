@@ -272,6 +272,8 @@ public class CardBarRenderer implements IHudRenderer {
         
         if (showLight) {
              waveSystem.updateAndRender(guiGraphics, lightWidth, isT ? lightColorT : lightColorCt, animationDuration, flashAlpha);
+        } else {
+            waveSystem.clear();
         }
 
         RenderSystem.enableBlend();
@@ -455,9 +457,17 @@ public class CardBarRenderer implements IHudRenderer {
             waveCount = 1;
         }
 
-        if (waveCount > 0) {
+        if (!config.has("show_light") || !config.get("show_light").getAsBoolean()) {
+            waveSystem.clear();
+        } else if (waveCount > 0) {
             waveSystem.trigger(waveCount);
         }
+    }
+
+    @Override
+    public void resetPreview() {
+        flashStartTime = -1;
+        waveSystem.clear();
     }
 
     private static class WaveEffectSystem {
@@ -473,6 +483,12 @@ public class CardBarRenderer implements IHudRenderer {
         private final List<Wave> waves = new ArrayList<>();
         private final Queue<Long> pendingSpawns = new LinkedList<>();
         private long lastSpawnTime = 0;
+
+        public void clear() {
+            waves.clear();
+            pendingSpawns.clear();
+            lastSpawnTime = 0;
+        }
         
         private static final float WAVE_RADIUS_RATIO = 0.15f;         private static final float MAX_STRETCH_PIXELS = 25.0f;         
         public void trigger(int pairCount) {

@@ -1,0 +1,31 @@
+{
+  "source": "docs\\art-reference\\ingame-r12\\bf1-deploy-20170314.jpg",
+  "sha256": "074ce0eac8255e45763108395d9548f3068ac2d099c4bcb6853b9b25978d7d0c",
+  "crop_boxes": {
+    "assault": [
+      1060,
+      1240,
+      1106,
+      1281
+    ],
+    "support": [
+      1396,
+      1241,
+      1436,
+      1280
+    ],
+    "engineer": [
+      1324,
+      1238,
+      1376,
+      1282
+    ],
+    "scout": [
+      1455,
+      1238,
+      1504,
+      1284
+    ]
+  },
+  "processing": "Luminance alpha, contained in 128px canvas"
+}

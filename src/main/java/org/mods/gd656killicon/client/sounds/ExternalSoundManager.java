@@ -7,8 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import org.mods.gd656killicon.client.bridge.ClientBridge;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.system.MemoryStack;
 import org.mods.gd656killicon.Gd656killicon;
 import org.mods.gd656killicon.client.config.ClientConfigManager;
 import org.mods.gd656killicon.client.config.ConfigManager;
@@ -16,12 +14,8 @@ import org.mods.gd656killicon.client.config.ValorantStyleCatalog;
 import org.mods.gd656killicon.client.util.ClientMessageLogger;
 
 import javax.sound.sampled.*;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -38,8 +32,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
-import static org.lwjgl.stb.STBVorbis.*;
 
 public class ExternalSoundManager {
     private static final Path CONFIG_ASSETS_DIR = ClientBridge.loader().getConfigDir().resolve("gd656killicon/assets");
@@ -47,12 +47,21 @@ public class ExternalSoundManager {
     private static final String SOUND_SELECTION_FILE = "sound_selection.json";
     private static final String CUSTOM_SOUND_LABELS_FILE = "custom_sound_labels.json";
     private static final String CUSTOM_SOUND_PREFIX = "custom_";
-    private static final Map<String, SoundData> SOUND_CACHE = new ConcurrentHashMap<>();
+    private static final long CACHE_BYTES = 64L * 1024 * 1024;
+    private static final BattlefieldAudioBank<SoundData> SOUND_BANKS = new BattlefieldAudioBank<>(CACHE_BYTES, 3, value -> value.pcmData.length);
+    private static volatile Map<String, SoundData> COMMON_CACHE = Map.of();
+    private static volatile Future<?> pendingReload;
     private static final Map<String, Long> SOUND_LAST_PLAY_TIMES = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> BLOCKING_STATUS = new ConcurrentHashMap<>();
-    private static final ExecutorService SOUND_IO_THREAD_POOL = Executors.newCachedThreadPool(createThreadFactory("gd656-sound-io"));
-    private static final ExecutorService SOUND_PLAYBACK_THREAD_POOL = Executors.newCachedThreadPool(createThreadFactory("gd656-sound-play"));
-    private static final long SOUND_COOLDOWN = 10L; 
+    private static final ThreadPoolExecutor SOUND_IO_THREAD_POOL = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
+        new LinkedBlockingQueue<>(), createThreadFactory("gd656-sound-io"));
+    private static final ExecutorService SOUND_PLAYBACK_THREAD_POOL = Executors.newFixedThreadPool(8, createThreadFactory("gd656-sound-play"));
+    private static final Semaphore VOICES = new Semaphore(8);
+    private static final AtomicLong PLAY_GENERATION = new AtomicLong();
+    private static final Set<SourceDataLine> PLAYING_LINES = ConcurrentHashMap.newKeySet();
+    private static volatile float playbackMaster = 1;
+    private static volatile int playbackVolume = 100;
+    private static final long SOUND_COOLDOWN = 10_000_000L;
     private static final String[] DEFAULT_SOUNDS = {
         "combokillsound_1_cf.ogg",
         "combokillsound_2_cf.ogg",
@@ -311,27 +320,35 @@ public class ExternalSoundManager {
 
     public static void reload() {
         ensureAllPresetsSoundFiles(false);
-        clearCache();
+        cancelReload();
+        stopTransientSounds();
         ClientMessageLogger.chatInfo("gd656killicon.client.sound.reloading");
-
         String currentPresetId = ConfigManager.getCurrentPresetId();
-        int loadedCount = loadSoundsForPreset(currentPresetId);
-
-        ClientMessageLogger.chatSuccess("gd656killicon.client.sound.reload_success", currentPresetId, loadedCount);
+        var ticket = SOUND_BANKS.request(currentPresetId, true);
+        Map<String, SoundData> loaded = readBank(currentPresetId);
+        if (SOUND_BANKS.publish(ticket, loaded)) {
+            ClientMessageLogger.chatSuccess("gd656killicon.client.sound.reload_success", currentPresetId, loaded.size());
+            pendingReload = SOUND_IO_THREAD_POOL.submit(() -> prewarmThemes(ticket));
+        }
     }
 
     public static void reloadAsync() {
-        SOUND_IO_THREAD_POOL.submit(() -> {
+        String preset = ConfigManager.getCurrentPresetId();
+        boolean fresh = java.util.Objects.equals(preset, SOUND_BANKS.requested());
+        cancelReload();
+        stopTransientSounds();
+        var ticket = SOUND_BANKS.request(preset, fresh);
+        if (ticket.ready()) return;
+        pendingReload = SOUND_IO_THREAD_POOL.submit(() -> {
             try {
-                ClientMessageLogger.info("Async sound reload started.");
-                ensureAllPresetsSoundFiles(false);
-                
-                clearCache();
-
-                String currentPresetId = ConfigManager.getCurrentPresetId();
-                int finalLoadedCount = loadSoundsForPreset(currentPresetId);
-
-                ClientMessageLogger.info("Async sound reload success for preset %s: %d loaded.", currentPresetId, finalLoadedCount);
+                ensureSoundFilesForPreset(preset, false);
+                Map<String, SoundData> loaded = readBank(preset);
+                if (SOUND_BANKS.publish(ticket, loaded)) {
+                    ClientMessageLogger.info("Async sound reload success for preset %s: %d loaded.", preset, loaded.size());
+                    prewarmThemes(ticket);
+                }
+            } catch (CancellationException e) {
+                // A newer selected preset owns publication.
             } catch (Exception e) {
                 ClientMessageLogger.error("Async sound reload failed: %s", e.getMessage());
             }
@@ -339,7 +356,22 @@ public class ExternalSoundManager {
     }
 
     public static void clearCache() {
-        SOUND_CACHE.clear();
+        cancelReload(); SOUND_BANKS.clear(); COMMON_CACHE = Map.of(); stopTransientSounds();
+    }
+
+    private static void cancelReload() {
+        Future<?> pending = pendingReload;
+        if (pending != null) {
+            pending.cancel(true);
+            if (pending instanceof Runnable task) SOUND_IO_THREAD_POOL.remove(task);
+        }
+    }
+
+    private static void prewarmThemes(BattlefieldAudioBank.Ticket ticket) {
+        for (String preset : List.of("00042", "00043", "00044")) {
+            if (!SOUND_BANKS.current(ticket) || Thread.currentThread().isInterrupted()) return;
+            if (!SOUND_BANKS.contains(preset)) SOUND_BANKS.prewarm(ticket, preset, readBank(preset));
+        }
     }
 
     private static void ensureAllPresetsSoundFiles(boolean forceReset) {
@@ -398,8 +430,8 @@ public class ExternalSoundManager {
             return Collections.emptyList();
         }
         List<String> result = new ArrayList<>();
-        try {
-            Files.list(presetDir).forEach(path -> {
+        try (var paths = Files.list(presetDir)) {
+            paths.forEach(path -> {
                 String name = path.getFileName().toString();
                 if (name.startsWith(CUSTOM_SOUND_PREFIX) && (name.endsWith(".ogg") || name.endsWith(".wav"))) {
                     result.add(resolveBaseName(name));
@@ -960,83 +992,22 @@ public class ExternalSoundManager {
         PENDING_CUSTOM_SOUNDS.remove(presetId);
     }
 
-    private static int loadSoundsForPreset(String presetId) {
-        return loadSoundsForPreset(presetId, null);
-    }
-
-    private static int loadSoundsForPreset(String presetId, Consumer<Integer> progressCallback) {
-        int count = 0;
-        count += loadSoundsFromDirectory(COMMON_SOUNDS_DIR, false, progressCallback, count);
+    private static Map<String, SoundData> readBank(String presetId) {
+        Map<String, SoundData> common = COMMON_CACHE;
+        if (common.isEmpty()) {
+            Map<String, SoundData> loaded = new HashMap<>();
+            loadSoundsFromDirectory(COMMON_SOUNDS_DIR, false, loaded);
+            common = Map.copyOf(loaded); SOUND_BANKS.common(common); COMMON_CACHE = common;
+        }
+        Map<String, SoundData> result = new HashMap<>(common);
         Path presetDir = CONFIG_ASSETS_DIR.resolve(presetId).resolve("sounds");
-        count += loadSoundsFromDirectory(presetDir, true, progressCallback, count);
-        return count;
+        loadSoundsFromDirectory(presetDir, true, result);
+        return result;
     }
 
     private static SoundData loadSoundFile(Path path) throws IOException {
-        String fileName = path.getFileName().toString().toLowerCase();
-        if (fileName.endsWith(".wav")) {
-            return loadWav(path);
-        } else if (fileName.endsWith(".ogg")) {
-            return loadOgg(path);
-        }
-        return null;
-    }
-
-    private static SoundData loadWav(Path path) {
-        try {
-            AudioInputStream ais = AudioSystem.getAudioInputStream(path.toFile());
-            AudioFormat format = ais.getFormat();
-            
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] data = new byte[4096];
-            int nRead;
-            while ((nRead = ais.read(data, 0, data.length)) != -1) {
-                buffer.write(data, 0, nRead);
-            }
-            return new SoundData(buffer.toByteArray(), format);
-        } catch (Exception e) {
-            ClientMessageLogger.error("gd656killicon.client.sound.load_fail", e.getMessage());
-            return null;
-        }
-    }
-
-    private static SoundData loadOgg(Path path) {
-        ByteBuffer vorbisBuffer = null;
-        try {
-            byte[] bytes = Files.readAllBytes(path);
-            vorbisBuffer = BufferUtils.createByteBuffer(bytes.length);
-            vorbisBuffer.put(bytes);
-            vorbisBuffer.flip();
-
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                IntBuffer channelsBuffer = stack.mallocInt(1);
-                IntBuffer sampleRateBuffer = stack.mallocInt(1);
-
-                ShortBuffer pcm = stb_vorbis_decode_memory(vorbisBuffer, channelsBuffer, sampleRateBuffer);
-                if (pcm == null) {
-                    return null;
-                }
-
-                int channels = channelsBuffer.get(0);
-                int sampleRate = sampleRateBuffer.get(0);
-
-                byte[] pcmBytes = new byte[pcm.capacity() * 2];
-                for (int i = 0; i < pcm.capacity(); i++) {
-                    short sample = pcm.get(i);
-                    pcmBytes[i * 2] = (byte) (sample & 0xFF);
-                    pcmBytes[i * 2 + 1] = (byte) ((sample >> 8) & 0xFF);
-                }
-
-                AudioFormat format = new AudioFormat(sampleRate, 16, channels, true, false);
-                return new SoundData(pcmBytes, format);
-            }
-        } catch (Exception e) {
-            ClientMessageLogger.error("gd656killicon.client.sound.load_fail", e.getMessage());
-            return null;
-        } finally {
-            if (vorbisBuffer != null) {
-            }
-        }
+        var decoded = BattlefieldAudioDecoder.read(path);
+        return new SoundData(decoded.pcm(), decoded.format());
     }
 
     private static final Map<String, Long> SOUND_START_TIMES = new ConcurrentHashMap<>();
@@ -1053,84 +1024,73 @@ public class ExternalSoundManager {
 
     public static void playSound(String name, boolean blocking, float volumeMultiplier) {
         if (!ClientConfigManager.isEnableSound()) return;
-        int soundVolume = ClientConfigManager.getSoundVolume();
-        if (soundVolume <= 0) return;
-
-        if (blocking && BLOCKING_STATUS.getOrDefault(name, false)) {
-            return;
+        updatePlaybackVolume(Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER));
+        if (BattlefieldAudioMix.gain(playbackMaster, playbackVolume, volumeMultiplier) <= 0) return;
+        SoundData data = getSoundData(name);
+        if (data == null || !VOICES.tryAcquire()) return;
+        long now = System.nanoTime();
+        synchronized (SOUND_LAST_PLAY_TIMES) {
+            Long last = SOUND_LAST_PLAY_TIMES.get(name);
+            if (last != null && now - last < SOUND_COOLDOWN || blocking && BLOCKING_STATUS.putIfAbsent(name, true) != null) {
+                VOICES.release(); return;
+            }
+            SOUND_LAST_PLAY_TIMES.put(name, now);
         }
-
-        long now = System.currentTimeMillis();
-        long lastPlayTime = SOUND_LAST_PLAY_TIMES.getOrDefault(name, 0L);
-        if (now - lastPlayTime < SOUND_COOLDOWN) return;
-        SOUND_LAST_PLAY_TIMES.put(name, now);
-
-        SoundData data = SOUND_CACHE.get(name);
-        if (data == null) {
-            return;
-        }
-
-        final SoundData finalData = data;
-        
-        long frameLength = finalData.pcmData.length / finalData.format.getFrameSize();
-        double durationInSeconds = frameLength / finalData.format.getFrameRate();
-        long durationMs = (long) (durationInSeconds * 1000);
-        SOUND_DURATIONS_MS.put(name, durationMs); 
-        if (blocking) {
-            BLOCKING_STATUS.put(name, true);
-        }
-        
+        long generation = PLAY_GENERATION.get();
+        long frameLength = data.pcmData.length / data.format.getFrameSize();
+        SOUND_DURATIONS_MS.put(name, (long)(frameLength / data.format.getFrameRate() * 1000));
         ACTIVE_PLAY_COUNTS.compute(name, (key, count) -> {
-            if (count == null) {
-                count = new java.util.concurrent.atomic.AtomicInteger(0);
-            }
-            count.incrementAndGet();
-            return count;
+            if (count == null) count = new java.util.concurrent.atomic.AtomicInteger(0);
+            count.incrementAndGet(); return count;
         });
-        SOUND_START_TIMES.put(name, System.currentTimeMillis());
-
-        SOUND_PLAYBACK_THREAD_POOL.submit(() -> {
+        SOUND_START_TIMES.put(name, now);
+        SOUND_PLAYBACK_THREAD_POOL.execute(() -> {
+            SourceDataLine line = null;
             try {
-                DataLine.Info info = new DataLine.Info(SourceDataLine.class, finalData.format);
-                if (!AudioSystem.isLineSupported(info)) {
-                    return;
-                }
-
-                SourceDataLine line = (SourceDataLine) AudioSystem.getLine(info);
-                line.open(finalData.format);
-                
-                if (line.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
-                    FloatControl gainControl = (FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN);
-                    float masterVolume = Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER);
-                    masterVolume *= Math.max(0.0f, soundVolume / 100.0f) * Math.max(0.0f, volumeMultiplier);
-                    
-                    if (masterVolume <= 0.0001f) {
-                        masterVolume = 0.0001f;
+                if (generation != PLAY_GENERATION.get()) return;
+                DataLine.Info info = new DataLine.Info(SourceDataLine.class, data.format);
+                if (!AudioSystem.isLineSupported(info)) return;
+                line = (SourceDataLine)AudioSystem.getLine(info);
+                line.open(data.format); PLAYING_LINES.add(line); line.start();
+                int frameSize = data.format.getFrameSize();
+                int chunk = Math.max(frameSize, (int)(data.format.getFrameRate() * .02f) * frameSize);
+                byte[] mixed = new byte[chunk];
+                for (int offset = 0; offset < data.pcmData.length && generation == PLAY_GENERATION.get(); offset += chunk) {
+                    float gain = BattlefieldAudioMix.gain(playbackMaster, playbackVolume, volumeMultiplier);
+                    if (gain <= 0) break;
+                    int length = Math.min(chunk, data.pcmData.length - offset);
+                    BattlefieldAudioMix.scale(data.pcmData, offset, mixed, length, gain);
+                    int written = 0;
+                    while (written < length && generation == PLAY_GENERATION.get()) {
+                        int count = line.write(mixed, written, length - written);
+                        if (count <= 0) break;
+                        written += count;
                     }
-                    float dB = (float) (20.0 * Math.log10(masterVolume));
-                    dB = Math.max(gainControl.getMinimum(), Math.min(gainControl.getMaximum(), dB));
-                    
-                    gainControl.setValue(dB);
                 }
-
-                line.start();
-                line.write(finalData.pcmData, 0, finalData.pcmData.length);
-                line.drain();
-                line.close();
+                if (generation == PLAY_GENERATION.get()) line.drain();
             } catch (Exception e) {
-                ClientMessageLogger.error("sound playback failed: %s", e.getMessage());
+                if (generation == PLAY_GENERATION.get()) ClientMessageLogger.error("sound playback failed: %s", e.getMessage());
             } finally {
-                if (blocking) {
-                    BLOCKING_STATUS.put(name, false);
-                }
+                if (line != null) { PLAYING_LINES.remove(line); line.close(); }
+                if (blocking && generation == PLAY_GENERATION.get()) BLOCKING_STATUS.remove(name);
                 ACTIVE_PLAY_COUNTS.computeIfPresent(name, (key, count) -> {
-                    if (count.decrementAndGet() <= 0) {
-                        return null;
-                    }
-                    return count;
+                    return count.decrementAndGet() <= 0 ? null : count;
                 });
+                VOICES.release();
             }
         });
+    }
+
+    public static void updatePlaybackVolume(float master) {
+        playbackMaster = Math.max(0, Math.min(1, master));
+        playbackVolume = ClientConfigManager.getSoundVolume();
+        if (playbackMaster <= 0 || playbackVolume <= 0 || !ClientConfigManager.isEnableSound()) stopTransientSounds();
+    }
+
+    public static void stopTransientSounds() {
+        PLAY_GENERATION.incrementAndGet();
+        BLOCKING_STATUS.clear();
+        for (SourceDataLine line : PLAYING_LINES) { line.stop(); line.flush(); line.close(); }
     }
 
     public static boolean isSoundPlaying(String name) {
@@ -1144,7 +1104,7 @@ public class ExternalSoundManager {
         Long duration = SOUND_DURATIONS_MS.get(name);
         if (start == null || duration == null || duration == 0) return 0.0f;
         
-        long elapsed = System.currentTimeMillis() - start;
+        long elapsed = (System.nanoTime() - start) / 1_000_000L;
         float progress = (float) elapsed / duration;
         return Math.min(1.0f, Math.max(0.0f, progress));
     }
@@ -1445,7 +1405,7 @@ public class ExternalSoundManager {
             return null;
         }
         boolean isBf5 = "00007".equals(presetId);
-        boolean isBf6 = "00037".equals(presetId);
+        boolean isBf6 = BattlefieldAudioMix.battlefield6(presetId);
         return switch (slotId) {
             case SLOT_COMMON_SCORE -> "addscore_df";
             case SLOT_COMMON_HIT -> isBf6 ? "hitsound_bf6" : "hitsound_df";
@@ -1489,18 +1449,17 @@ public class ExternalSoundManager {
         if (!ConfigManager.getCurrentPresetId().equals(presetId)) {
             return;
         }
-        SOUND_CACHE.remove(baseName);
+        cancelReload();
         Path path = getSoundPathForPreset(presetId, baseName);
         if (path != null && Files.exists(path)) {
             try {
                 SoundData data = loadSoundFile(path);
-                if (data != null) {
-                    SOUND_CACHE.put(baseName, data);
-                }
+                SOUND_BANKS.replace(presetId, baseName, data);
             } catch (Exception e) {
-                SOUND_CACHE.remove(baseName);
+                SOUND_BANKS.replace(presetId, baseName, null);
+                ClientMessageLogger.error("Failed to load sound %s: %s", baseName, e.getMessage());
             }
-        }
+        } else SOUND_BANKS.replace(presetId, baseName, null);
     }
 
     private static void ensureCommonSoundFiles(boolean forceReset) {
@@ -1533,28 +1492,32 @@ public class ExternalSoundManager {
         }
     }
 
-    private static int loadSoundsFromDirectory(Path directory, boolean override, Consumer<Integer> progressCallback, int currentCount) {
+    private static int loadSoundsFromDirectory(Path directory, boolean override, Map<String, SoundData> target) {
         if (!Files.exists(directory)) {
             return 0;
         }
         int count = 0;
         try (var stream = Files.list(directory)) {
             for (Path path : (Iterable<Path>) stream::iterator) {
+                if (Thread.currentThread().isInterrupted()) throw new CancellationException();
                 if (Files.isRegularFile(path)) {
                     String fileName = path.getFileName().toString();
                     if (fileName.endsWith(".ogg") || fileName.endsWith(".wav")) {
                         try {
                             String key = fileName.replaceFirst("[.][^.]+$", "");
-                            if (!override && SOUND_CACHE.containsKey(key)) {
+                            if (!override && target.containsKey(key)) {
                                 continue;
                             }
                             SoundData data = loadSoundFile(path);
                             if (data != null) {
-                                SOUND_CACHE.put(key, data);
-                                count++;
-                                if (progressCallback != null) {
-                                    progressCallback.accept(currentCount + count);
+                                SoundData previous = target.put(key, data);
+                                Set<SoundData> retained = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                                retained.addAll(COMMON_CACHE.values()); retained.addAll(target.values());
+                                if (retained.stream().mapToLong(value -> value.pcmData.length).sum() > CACHE_BYTES) {
+                                    if (previous == null) target.remove(key); else target.put(key, previous);
+                                    throw new IOException("Decoded audio bank exceeds 64 MiB: " + path.getFileName());
                                 }
+                                count++;
                             }
                         } catch (Exception e) {
                             ClientMessageLogger.error("Failed to load sound: " + fileName + " - " + e.getMessage());
@@ -1569,7 +1532,8 @@ public class ExternalSoundManager {
     }
 
     public static SoundData getSoundData(String name) {
-        return SOUND_CACHE.get(name);
+        SoundData selected = SOUND_BANKS.get(ConfigManager.getCurrentPresetId(), name);
+        return selected != null ? selected : COMMON_CACHE.get(name);
     }
 
     private static class SoundBackup {

@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.mods.gd656killicon.client.gui.GuiConstants;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -249,10 +250,11 @@ public class GDRowRenderer {
         }
         int flexW = flexC > 0 ? Math.max(0, (totalWidth - fixedW) / flexC) : 0;
 
+        int themedBackground = BattlefieldUiTheme.rowBackground(bgColor, isHeader);
         int alphaBits = (int)(bgAlpha * 255) << 24;
-        int baseR = (bgColor >> 16) & 0xFF;
-        int baseG = (bgColor >> 8) & 0xFF;
-        int baseB = bgColor & 0xFF;
+        int baseR = (themedBackground >> 16) & 0xFF;
+        int baseG = (themedBackground >> 8) & 0xFF;
+        int baseB = themedBackground & 0xFF;
 
         boolean doGap = (!isHeader && currentColumnIndex > 1 && columns.get(0).width == rowHeight) || separateFirstColumn;
         
@@ -282,8 +284,8 @@ public class GDRowRenderer {
             if (isHovered) col.hoverProgress = Math.min(1.0f, col.hoverProgress + dt * animSpeed);
             else col.hoverProgress = Math.max(0.0f, col.hoverProgress - dt * animSpeed);
 
-            float translateX = guiGraphics.pose().last().pose().m30();
-            float translateY = guiGraphics.pose().last().pose().m31();
+            float translateX = (org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen.embedding()?0:guiGraphics.pose().last().pose().m30());
+            float translateY = (org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen.embedding()?0:guiGraphics.pose().last().pose().m31());
             
             int sX1 = (int)Math.round(Math.max(x1, currentX) + translateX);
             int sX2 = (int)Math.round(Math.min(x2, currentX + colW) + translateX);
@@ -296,7 +298,7 @@ public class GDRowRenderer {
             if (clipY2 != null) sY2 = Math.min(sY2, clipY2);
 
             if (sX2 > sX1 && sY2 > sY1) {
-                guiGraphics.enableScissor(sX1, sY1, sX2, sY2);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,sX1, sY1, sX2, sY2);
 
                 int drawX = currentX;
                 int drawW = colW;
@@ -350,8 +352,8 @@ public class GDRowRenderer {
                 subCol.hoverProgress = Math.max(0.0f, subCol.hoverProgress - dt * 8.0f);
             }
 
-            float translateX = guiGraphics.pose().last().pose().m30();
-            float translateY = guiGraphics.pose().last().pose().m31();
+            float translateX = (org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen.embedding()?0:guiGraphics.pose().last().pose().m30());
+            float translateY = (org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen.embedding()?0:guiGraphics.pose().last().pose().m31());
             
             int sX1 = (int)Math.round(Math.max(x1, currentX) + translateX);
             int sX2 = (int)Math.round(Math.min(x2, currentX + thisW) + translateX);
@@ -364,7 +366,7 @@ public class GDRowRenderer {
             if (clipY2 != null) sY2 = Math.min(sY2, clipY2);
 
             if (sX2 > sX1 && sY2 > sY1) {
-                guiGraphics.enableScissor(sX1, sY1, sX2, sY2);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,sX1, sY1, sX2, sY2);
                 
                 int alphaBits = (int)(bgAlpha * 255) << 24;
                 int bgCol = (bgColor & 0xFFFFFF) | alphaBits;

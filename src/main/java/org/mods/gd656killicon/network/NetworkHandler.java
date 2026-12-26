@@ -6,6 +6,8 @@ import org.mods.gd656killicon.forge.network.ForgeNetworkTransport;
 public class NetworkHandler {
     public static void register() {
         ForgeNetworkTransport.register();
+        org.mods.gd656killicon.profile.ProfileNetwork.register();
+        org.mods.gd656killicon.common.feed.HudNetwork.register();
     }
 
     public static <MSG> void sendToServer(MSG message) {

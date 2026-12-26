@@ -3,6 +3,7 @@ package org.mods.gd656killicon.client.gui.elements;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.language.I18n;
@@ -148,8 +149,8 @@ public class ColorPickerDialog {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, 0, 500.0f);
         
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
         
         int dimColor = 0x88444444;
         guiGraphics.fill(0, 0, screenWidth, screenHeight, dimColor);
@@ -166,7 +167,7 @@ public class ColorPickerDialog {
         int containerRight = centerX + PANEL_WIDTH + PAD;
         int containerBottom = buttonsY + BUTTON_HEIGHT + PAD;
         
-        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, GuiConstants.COLOR_BG);
+        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, BattlefieldUiTheme.palette().header());
         
         if (titleRenderer != null) {
             titleRenderer.setX1(centerX);
@@ -347,8 +348,8 @@ public class ColorPickerDialog {
         if (confirmButton != null && confirmButton.mouseClicked(mouseX, mouseY, button)) return true;
         if (cancelButton != null && cancelButton.mouseClicked(mouseX, mouseY, button)) return true;
         
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
         int centerX = (screenWidth - PANEL_WIDTH) / 2;
         int centerY = (screenHeight - PANEL_HEIGHT) / 2 + 20;
         

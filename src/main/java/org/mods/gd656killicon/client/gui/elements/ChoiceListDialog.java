@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.elements;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -176,8 +177,8 @@ public class ChoiceListDialog {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, 0, 500.0f);
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
 
         int dimColor = 0x88444444;
         guiGraphics.fill(0, 0, screenWidth, screenHeight, dimColor);
@@ -194,7 +195,7 @@ public class ChoiceListDialog {
         int containerRight = centerX + PANEL_WIDTH + PAD;
         int containerBottom = buttonsY + BUTTON_HEIGHT + PAD;
 
-        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, GuiConstants.COLOR_BG);
+        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, BattlefieldUiTheme.palette().header());
 
         if (titleRenderer != null) {
             titleRenderer.setX1(centerX);
@@ -264,8 +265,8 @@ public class ChoiceListDialog {
         if (confirmButton != null && confirmButton.mouseClicked(mouseX, mouseY, button)) return true;
         if (cancelButton != null && cancelButton.mouseClicked(mouseX, mouseY, button)) return true;
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
         int centerX = (screenWidth - PANEL_WIDTH) / 2;
         int centerY = (screenHeight - PANEL_HEIGHT) / 2 + 20;
 
@@ -326,8 +327,8 @@ public class ChoiceListDialog {
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (!visible) return false;
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
         int centerX = (screenWidth - PANEL_WIDTH) / 2;
         int centerY = (screenHeight - PANEL_HEIGHT) / 2 + 20;
         int buttonsY = centerY + PANEL_HEIGHT - BUTTON_HEIGHT;
@@ -464,7 +465,7 @@ public class ChoiceListDialog {
     private void renderList(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int x1, int y1, int x2, int y2) {
         if (y2 <= y1) return;
 
-        guiGraphics.enableScissor(x1, y1, x2, y2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x1, y1, x2, y2);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, -scrollY, 0);
 
@@ -525,12 +526,12 @@ public class ChoiceListDialog {
     }
 
     private void renderInputText(GuiGraphics guiGraphics, int x, int y, int w, int h) {
-        guiGraphics.enableScissor(x, y, x + w, y + h);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x, y, x + w, y + h);
 
-        int textWidth = minecraft.font.width(filterText);
+        int textWidth = BattlefieldUiTheme.textWidth(filterText);
         int boxInnerWidth = w - 4;
         String textBeforeCursor = filterText.substring(0, cursorPosition);
-        int cursorXRel = minecraft.font.width(textBeforeCursor);
+        int cursorXRel = BattlefieldUiTheme.textWidth(textBeforeCursor);
 
         if (cursorXRel < displayOffset) {
             displayOffset = cursorXRel;
@@ -545,14 +546,14 @@ public class ChoiceListDialog {
         int drawY = y + (h - minecraft.font.lineHeight) / 2;
 
         if (hasSelection()) {
-            int selStartRel = minecraft.font.width(filterText.substring(0, getSelectionStart()));
-            int selEndRel = minecraft.font.width(filterText.substring(0, getSelectionEnd()));
+            int selStartRel = BattlefieldUiTheme.textWidth(filterText.substring(0, getSelectionStart()));
+            int selEndRel = BattlefieldUiTheme.textWidth(filterText.substring(0, getSelectionEnd()));
             int sx = drawX + selStartRel;
             int ex = drawX + selEndRel;
-            guiGraphics.fill(sx, drawY - 1, ex, drawY + minecraft.font.lineHeight + 1, 0x66FFD700);
+            guiGraphics.fill(sx, drawY - 1, ex, drawY + minecraft.font.lineHeight + 1, ((BattlefieldUiTheme.palette().accent() & 0xffffff) | 0x66000000));
         }
 
-        guiGraphics.drawString(minecraft.font, filterText, drawX, drawY, GuiConstants.COLOR_WHITE, true);
+        BattlefieldUiTheme.drawText(guiGraphics, filterText, drawX, drawY, GuiConstants.COLOR_WHITE);
 
         if (System.currentTimeMillis() / 500 % 2 == 0) {
             int cx = drawX + cursorXRel;
@@ -611,7 +612,7 @@ public class ChoiceListDialog {
         }
         int pos = 0;
         for (int i = 1; i <= filterText.length(); i++) {
-            int width = minecraft.font.width(filterText.substring(0, i));
+            int width = BattlefieldUiTheme.textWidth(filterText.substring(0, i));
             if (width >= mouseOffset) {
                 pos = i;
                 break;

@@ -96,7 +96,7 @@ public class InfiniteGridWidget {
         guiGraphics.fill(x, y, x + 1, y + height, BORDER_COLOR);
         guiGraphics.fill(x + width - 1, y, x + width, y + height, BORDER_COLOR);
         
-        guiGraphics.enableScissor(x + 1, y + 1, x + width - 1, y + height - 1);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x + 1, y + 1, x + width - 1, y + height - 1);
         
         
         int startCol = (int) Math.floor((x - viewX) / gridSize);

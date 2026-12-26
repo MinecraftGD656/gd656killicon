@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.tabs;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.Util;
@@ -116,7 +117,7 @@ public class HomeTab extends ConfigTabContent {
             int centerX = contentX + contentWidth / 2;
             int centerY = contentY + contentHeight / 2;
             
-            guiGraphics.enableScissor(contentX, contentY, contentX + contentWidth, contentY + contentHeight);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX, contentY, contentX + contentWidth, contentY + contentHeight);
 
             int linksRowHeight = 2 * GuiConstants.ROW_HEADER_HEIGHT + 1;
             int linksY2 = contentY + contentHeight;
@@ -166,11 +167,11 @@ public class HomeTab extends ConfigTabContent {
             
             String titleText = Component.translatable("gd656killicon.client.gui.hometab.title").getString();
             float titleScale = 2.0f;
-            int titleWidth = (int)(minecraft.font.width(titleText) * titleScale);
+            int titleWidth = (int)(BattlefieldUiTheme.textWidth(titleText) * titleScale);
             int titleHeight = (int)(9 * titleScale);             
             String versionText = GuiConstants.MOD_VERSION;
             float versionScale = 1.0f;
-            int versionWidth = minecraft.font.width(versionText);
+            int versionWidth = BattlefieldUiTheme.textWidth(versionText);
             int versionHeight = 9;
             
             int textGap = 2;
@@ -206,7 +207,7 @@ public class HomeTab extends ConfigTabContent {
              int contentWidth = screenWidth - contentX - GuiConstants.DEFAULT_PADDING;
              int contentHeight = screenHeight - contentY - GuiConstants.DEFAULT_PADDING;
              
-             guiGraphics.enableScissor(contentX, contentY, contentX + contentWidth, contentY + contentHeight);
+             org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX, contentY, contentX + contentWidth, contentY + contentHeight);
              guiGraphics.pose().pushPose();
              guiGraphics.pose().translate(0, -scrollY, 0);
              
@@ -278,7 +279,7 @@ public class HomeTab extends ConfigTabContent {
             }
         }
 
-        guiGraphics.enableScissor(area3X1, area3Y1, area3X2, area3Y2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,area3X1, area3Y1, area3X2, area3Y2);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, -scrollY3, 0);
 

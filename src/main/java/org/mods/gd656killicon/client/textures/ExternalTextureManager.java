@@ -194,6 +194,7 @@ public class ExternalTextureManager {
                     try {
                         backupTextureFileIfNeeded(presetBackups, path);
                         Files.deleteIfExists(path);
+                        invalidateTextureState(presetId, path.getFileName().toString());
                     } catch (IOException ignored) {
                     }
                 });
@@ -578,6 +579,7 @@ public class ExternalTextureManager {
             try {
                 Path targetPath = CONFIG_ASSETS_DIR.resolve(presetId).resolve("textures").resolve(textureName);
                 if (!Files.exists(targetPath)) {
+                    TEXTURE_STATE_CACHE.put(key, new TextureState(0L, 0L, false));
                     return;
                 }
                 byte[] defaultBytes = getDefaultTextureBytes(textureName);
@@ -627,6 +629,7 @@ public class ExternalTextureManager {
 
                 if (forceReset) {
                     Files.deleteIfExists(targetPath);
+                    invalidateTextureState(presetId, texturePath);
                 }
             }
         } catch (IOException e) {
@@ -669,6 +672,7 @@ public class ExternalTextureManager {
             Minecraft.getInstance().getTextureManager().release(loc);
         }
         TEXTURE_CACHE.clear();
+        TEXTURE_STATE_CACHE.clear();
     }
 
     private static void refreshTextureCache(String presetId, String textureName) {
@@ -700,7 +704,10 @@ public class ExternalTextureManager {
                         DynamicTexture texture = new DynamicTexture(image);
                         String dynamicName = "gd656killicon_external_" + presetId + "_" + textureName.replace("/", "_").replace(".", "_");
                         ResourceLocation dynamicLoc = Minecraft.getInstance().getTextureManager().register(dynamicName, texture);
-                        TEXTURE_CACHE.put(cacheKey, dynamicLoc);
+                        ResourceLocation replaced = TEXTURE_CACHE.put(cacheKey, dynamicLoc);
+                        if (replaced != null) {
+                            Minecraft.getInstance().getTextureManager().release(replaced);
+                        }
                     } catch (Exception e) {
                         image.close();
                     }
@@ -826,8 +833,8 @@ public class ExternalTextureManager {
         if (!Files.exists(presetDir)) {
             return Collections.emptyList();
         }
-        try {
-            return Files.list(presetDir)
+        try (var paths = Files.list(presetDir)) {
+            return paths
                 .filter(path -> Files.isRegularFile(path))
                 .map(path -> path.getFileName().toString())
                 .filter(ExternalTextureManager::isCustomTextureName)

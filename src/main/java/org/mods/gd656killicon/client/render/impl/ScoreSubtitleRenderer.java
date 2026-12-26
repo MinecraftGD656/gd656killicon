@@ -1,5 +1,7 @@
 package org.mods.gd656killicon.client.render.impl;
 
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -174,9 +176,9 @@ public class ScoreSubtitleRenderer implements IHudRenderer {
             prefix = scoreFormat;
         }
 
-        int prefixWidth = font.width(prefix);
-        int scoreWidth = hasPlaceholder ? font.width(scoreStr) : 0;
-        int suffixWidth = font.width(suffix);
+        int prefixWidth = BattlefieldFeedbackFont.width(font,prefix);
+        int scoreWidth = hasPlaceholder ? BattlefieldFeedbackFont.width(font,scoreStr) : 0;
+        int suffixWidth = BattlefieldFeedbackFont.width(font,suffix);
         int totalWidth = prefixWidth + scoreWidth + suffixWidth;
 
         int defaultColorWithAlpha = (normalTextColor & 0x00FFFFFF) | ((int) (state.alpha * 255.0f) << 24);
@@ -278,11 +280,11 @@ public class ScoreSubtitleRenderer implements IHudRenderer {
             for (float[] offset : offsets) {
                 poseStack.pushPose();
                 poseStack.translate(offset[0], offset[1], 0);
-                guiGraphics.drawString(font, text, x, y, glowColor, false);
+                BattlefieldFeedbackFont.draw(guiGraphics,font, text, x, y, glowColor, false);
                 poseStack.popPose();
             }
         }
-        guiGraphics.drawString(font, text, x, y, color, dropShadow);
+        BattlefieldFeedbackFont.draw(guiGraphics,font, text, x, y, color, dropShadow);
     }
 
 
@@ -302,12 +304,6 @@ public class ScoreSubtitleRenderer implements IHudRenderer {
             return;
         }
 
-        loadConfig(config);
-
-        if (this.displayDuration < FADE_IN_DURATION) {
-            this.displayDuration = FADE_IN_DURATION;
-        }
-
         long currentTime = PreviewRenderTimeContext.currentTimeMillis();
         
         boolean shouldReset = false;
@@ -322,6 +318,11 @@ public class ScoreSubtitleRenderer implements IHudRenderer {
             this.currentScore = score;
         } else {
             this.currentScore += score;
+        }
+
+        loadConfig(config);
+        if (this.displayDuration < FADE_IN_DURATION) {
+            this.displayDuration = FADE_IN_DURATION;
         }
         
         if (scrollEffect != null) {
@@ -352,7 +353,7 @@ public class ScoreSubtitleRenderer implements IHudRenderer {
      * Loads configuration from the JSON object.
      * @param config The configuration JSON object.
      */
-    private void loadConfig(JsonObject config) {
+    public void loadConfig(JsonObject config) {
         try {
             this.configXOffset = config.has("x_offset") ? config.get("x_offset").getAsInt() : 0;
             this.configYOffset = config.has("y_offset") ? config.get("y_offset").getAsInt() : 40;

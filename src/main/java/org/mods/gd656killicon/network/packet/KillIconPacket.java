@@ -137,6 +137,10 @@ public class KillIconPacket implements IPacket {
         context.setPacketHandled(true);
     }
 
+    public static void clearPendingTriggers() {
+        PENDING_TRIGGERS.clear();
+    }
+
     public static void processPendingTriggers() {
         if (PENDING_TRIGGERS.isEmpty()) {
             return;

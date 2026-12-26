@@ -1,0 +1,24 @@
+{
+  "vertex": "gd656killicon:hud_blur",
+  "fragment": "gd656killicon:hud_blur",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [
+    {
+      "name": "Sampler0"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "BlurStep",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
+    }
+  ]
+}

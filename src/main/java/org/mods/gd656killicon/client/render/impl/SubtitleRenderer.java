@@ -1,5 +1,7 @@
 package org.mods.gd656killicon.client.render.impl;
 
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -89,6 +91,7 @@ public class SubtitleRenderer implements IHudRenderer {
     private boolean enableTextShadow = true;
     private boolean configBlinkFadeAnimation = false;
     private boolean enableGlowEffect = false;
+    private boolean electronicFeedback;
     private float glowIntensity = 0.5f;
     private float glowSize = 0.3f;
     private int glowColorRgb = 0xFFFFFF;
@@ -135,6 +138,20 @@ public class SubtitleRenderer implements IHudRenderer {
     private long lastDequeueTime = 0;
 
     public SubtitleRenderer() {
+    }
+
+    @Override
+    public void resetPreview() {
+        stackedItems.clear();
+        pendingQueue.clear();
+        isVisible = false;
+        isPreview = false;
+        startTime = -1;
+        textHideTime = -1;
+        lastDequeueTime = 0;
+        currentScoreOverride = null;
+        linkedYOffset = linkageFromOffset = linkageTargetOffset = 0;
+        linkageStartTime = 0;
     }
 
     @Override
@@ -583,7 +600,7 @@ public class SubtitleRenderer implements IHudRenderer {
         String scoreStr = scoreOverride == null || scoreOverride.isBlank() ? "" : scoreOverride;
         Component fullText = buildFullText(fmt, pColor, eColor, wName, vName, scoreStr, colorProgress, distance);
 
-        int textWidth = font.width(fullText);
+        int textWidth = BattlefieldFeedbackFont.width(font,fullText);
         int textX;
         if (alignLeft && !alignRight) {
             textX = centerX;
@@ -642,7 +659,7 @@ public class SubtitleRenderer implements IHudRenderer {
         int alphaInt = (int) (state.alpha * 255.0f) << 24;
         int colorWithAlpha = (normalTextColor & 0x00FFFFFF) | alphaInt;
         // 文本发光(与 score/bonus_list 同款): 8 个 ±glowSize 偏移绘制低透明度文本, 再叠主文本
-        if (this.enableGlowEffect) {
+        if (this.enableGlowEffect && !this.electronicFeedback) {
             int glowAlpha = (int) (state.alpha * this.glowIntensity * this.glowAlphaMultiplier * 255.0f);
             glowAlpha = Math.max((int) (TextFadeEffect.MIN_ALPHA * 255.0f), Math.min(255, glowAlpha));  // 副本最小透明度 0.1
             glowAlpha = Math.max(0, Math.min(255, glowAlpha));
@@ -660,11 +677,12 @@ public class SubtitleRenderer implements IHudRenderer {
             for (float[] offset : offsets) {
                 poseStack.pushPose();
                 poseStack.translate(offset[0], offset[1], 0);
-                guiGraphics.drawString(font, glowComponent, textX, textYInt, glowColor, false);
+                BattlefieldFeedbackFont.draw(guiGraphics,font, glowComponent, textX, textYInt, glowColor, false);
                 poseStack.popPose();
             }
         }
-        guiGraphics.drawString(font, fullText, textX, textYInt, colorWithAlpha, this.enableTextShadow);
+        if(this.electronicFeedback)BattlefieldFeedbackFont.electronic(guiGraphics,font,fullText,textX,textYInt,colorWithAlpha,state.elapsed);
+        else BattlefieldFeedbackFont.draw(guiGraphics,font, fullText, textX, textYInt, colorWithAlpha, this.enableTextShadow);
 
         poseStack.popPose();
     }
@@ -722,7 +740,7 @@ public class SubtitleRenderer implements IHudRenderer {
      * Loads configuration from the JSON object.
      * @param config The configuration JSON object.
      */
-    private void loadConfig(JsonObject config) {
+    public void loadConfig(JsonObject config) {
         try {
             this.configXOffset = config.has("x_offset") ? config.get("x_offset").getAsInt() : 0;
             this.configYOffset = config.has("y_offset") ? config.get("y_offset").getAsInt() : 100;
@@ -762,6 +780,7 @@ public class SubtitleRenderer implements IHudRenderer {
             this.enableTextShadow = !config.has("enable_text_shadow") || config.get("enable_text_shadow").getAsBoolean();
             this.configBlinkFadeAnimation = config.has("blink_fade_animation") && config.get("blink_fade_animation").getAsBoolean();
             this.enableGlowEffect = config.has("enable_glow_effect") && config.get("enable_glow_effect").getAsBoolean();
+            this.electronicFeedback = config.has(org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.ENABLED) && config.get(org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.ENABLED).getAsBoolean();
             this.glowIntensity = config.has("glow_intensity") ? config.get("glow_intensity").getAsFloat() : 0.5f;
             this.glowSize = config.has("glow_size") ? config.get("glow_size").getAsFloat() : 0.3f;
             this.glowColorRgb = parseColorHexOrDefault(config.has("glow_color") ? config.get("glow_color").getAsString() : "#FFFFFF", 0xFFFFFF) & 0x00FFFFFF;

@@ -140,6 +140,15 @@ public class ScrollingIconRenderer implements IHudRenderer {
     public ScrollingIconRenderer() {
     }
 
+    @Override
+    public void resetPreview() {
+        activeIcons.clear();
+        pendingIcons.clear();
+        isVisible = false;
+        lastIconDisplayTime = 0L;
+        hasCustomCenter = false;
+    }
+
 
     @Override
     public void trigger(TriggerContext context) {
@@ -426,7 +435,7 @@ public class ScrollingIconRenderer implements IHudRenderer {
     }
 
 
-    private void loadConfig(JsonObject config) {
+    public void loadConfig(JsonObject config) {
         try {
             this.currentConfig = config;
             this.configScale = config.has("scale") ? config.get("scale").getAsFloat() : 1.0f;

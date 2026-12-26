@@ -50,13 +50,13 @@ public final class ScreenAnchor {
     /** 参考点 X(0=左, screenWidth/2=中, screenWidth=右) */
     public static float resolveAnchorX(String anchor, int screenWidth) {
         float[] a = ANCHORS.get(isValid(anchor) ? anchor : DEFAULT);
-        return a[0] * screenWidth;
+        return a[0] * org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackViewport.width(screenWidth);
     }
 
     /** 参考点 Y(0=上, screenHeight/2=中, screenHeight=下) */
     public static float resolveAnchorY(String anchor, int screenHeight) {
         float[] a = ANCHORS.get(isValid(anchor) ? anchor : DEFAULT);
-        return a[1] * screenHeight;
+        return a[1] * org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackViewport.height(screenHeight);
     }
 
     /** 元素中心 X = 参考点X + x_offset */

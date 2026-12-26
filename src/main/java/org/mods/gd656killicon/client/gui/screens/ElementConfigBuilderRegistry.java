@@ -485,8 +485,8 @@ public class ElementConfigBuilderRegistry {
                                         ? live.get("screen_anchor").getAsString() : org.mods.gd656killicon.client.render.ScreenAnchor.DEFAULT;
                                 int oldX = live != null && live.has("x_offset") ? live.get("x_offset").getAsInt() : 0;
                                 int oldY = live != null && live.has("y_offset") ? live.get("y_offset").getAsInt() : 0;
-                                int screenW = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-                                int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+                                int screenW = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+                                int screenH = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
                                 int newX = org.mods.gd656killicon.client.render.ScreenAnchor.translateXOffset(oldAnchor, newValue, oldX, screenW);
                                 int newY = org.mods.gd656killicon.client.render.ScreenAnchor.translateYOffset(oldAnchor, newValue, oldY, screenH);
                                 ElementConfigManager.updateConfigValue(finalPresetId, finalElementId, "screen_anchor", newValue);

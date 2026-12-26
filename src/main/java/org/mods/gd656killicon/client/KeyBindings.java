@@ -5,6 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 import org.mods.gd656killicon.client.gui.MainConfigScreen;
+import org.mods.gd656killicon.client.gui.scoreboard.BattlefieldScoreboardScreen;
 
 public class KeyBindings {
     public static final String CATEGORY = "key.categories.gd656killicon";
@@ -38,9 +39,6 @@ public class KeyBindings {
 
         handleScoreboardKey(mc, key, action);
 
-        if (mc.screen == null) {
-            handleConfigKey(mc);
-        }
     }
 
     private static void handleScoreboardKey(Minecraft mc, int key, int action) {
@@ -48,18 +46,24 @@ public class KeyBindings {
 
         if (action == GLFW.GLFW_PRESS) {
             if (mc.screen == null) {
-                mc.setScreen(new MainConfigScreen(null, 3, true));
+                mc.setScreen(org.mods.gd656killicon.client.gui.theme.BattlefieldAccessibility.classic()?new MainConfigScreen(null,3,true):new BattlefieldScoreboardScreen());
             }
         } else if (action == GLFW.GLFW_RELEASE) {
+            if (mc.screen instanceof BattlefieldScoreboardScreen screen) {
+                screen.releaseShortcut();
+                return;
+            }
             if (mc.screen instanceof MainConfigScreen screen && screen.isQuickScoreboardMode() && screen.shouldCloseQuickScoreboardOnRelease()) {
                 mc.setScreen(null);
             }
         }
     }
 
-    private static void handleConfigKey(Minecraft mc) {
-        if (OPEN_CONFIG.consumeClick()) {
-            mc.setScreen(new MainConfigScreen(null));
+    public static void handleConfigKey() {
+        Minecraft mc=Minecraft.getInstance();
+        while (OPEN_CONFIG.consumeClick()) {
+            if(mc.player==null||mc.screen!=null)continue;
+            mc.setScreen(org.mods.gd656killicon.client.gui.theme.BattlefieldAccessibility.classic()?new MainConfigScreen(null):new org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen(null,org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyLayout.Section.SETTINGS));
         }
     }
 }

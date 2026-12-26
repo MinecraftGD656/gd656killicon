@@ -144,20 +144,22 @@ public class ConfigManager {
 
         java.nio.file.Path assetsDir = ClientBridge.loader().getConfigDir().resolve("gd656killicon/assets");
         if (java.nio.file.Files.exists(assetsDir)) {
-            try {
-                java.nio.file.Files.list(assetsDir).forEach(presetPath -> {
+            try (var paths = java.nio.file.Files.list(assetsDir)) {
+                paths.forEach(presetPath -> {
                     String presetName = presetPath.getFileName().toString();
                     boolean isOfficial = isOfficialPreset(presetName);
 
                     if (java.nio.file.Files.isDirectory(presetPath)) {
                         try {
                             if (isOfficial) {
-                                java.nio.file.Files.list(presetPath).forEach(subPath -> {
+                                try (var subPaths = java.nio.file.Files.list(presetPath)) {
+                                subPaths.forEach(subPath -> {
                                     String subName = subPath.getFileName().toString();
                                     if (!"sounds".equals(subName)) {
                                         deleteRecursively(subPath);
                                     }
                                 });
+                                }
                             } else {
                                 deleteRecursively(presetPath);
                             }

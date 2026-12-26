@@ -368,8 +368,7 @@ public class ServerCommands {
         for (var entry : manager.getAllPlayerData().entrySet()) {
             org.mods.gd656killicon.server.data.PlayerData data = entry.getValue();
             Boolean marked = data.getMetadata("scoreboard_debug", Boolean.class);
-            boolean nameMatch = isScoreboardDebugName(data.getLastLoginName());
-            if (Boolean.TRUE.equals(marked) || nameMatch) {
+            if (Boolean.TRUE.equals(marked)) {
                 manager.removePlayerData(entry.getKey());
                 removed++;
             }
@@ -377,28 +376,6 @@ public class ServerCommands {
         ServerData.get().refreshScoreboard(c.getSource().getServer());
         ServerLog.sendSuccess(c.getSource(), "gd656killicon.server.command.debug_removed", removed);
         return Command.SINGLE_SUCCESS;
-    }
-
-    private static boolean isScoreboardDebugName(String name) {
-        if (name == null || name.isEmpty()) return false;
-        for (String prefix : SCOREBOARD_DEBUG_PREFIXES) {
-            if (!name.startsWith(prefix)) continue;
-            String rest = name.substring(prefix.length());
-            for (String suffix : SCOREBOARD_DEBUG_SUFFIXES) {
-                if (!rest.startsWith(suffix)) continue;
-                String digits = rest.substring(suffix.length());
-                if (digits.isEmpty()) continue;
-                boolean allDigits = true;
-                for (int i = 0; i < digits.length(); i++) {
-                    if (!Character.isDigit(digits.charAt(i))) {
-                        allDigits = false;
-                        break;
-                    }
-                }
-                if (allDigits) return true;
-            }
-        }
-        return false;
     }
 
     private static int setWindow(CommandContext<CommandSourceStack> c, double val) {

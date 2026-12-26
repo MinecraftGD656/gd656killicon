@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.mods.gd656killicon.client.gui.GuiConstants;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 
 import java.util.function.Consumer;
 
@@ -18,9 +19,6 @@ public class GDButton {
     private int textColor = GuiConstants.COLOR_WHITE;
     public boolean active = true;
 
-    private float hoverProgress = 0.0f;
-    private long lastTime;
-    
     private GDTextRenderer textRenderer;
 
     public GDButton(int x, int y, int width, int height, Component message, Consumer<GDButton> onPress) {
@@ -31,39 +29,23 @@ public class GDButton {
         this.message = message;
         this.onPress = onPress;
         this.minecraft = Minecraft.getInstance();
-        this.lastTime = System.currentTimeMillis();
         
         int textY = y + (height - 9) / 2;
-        this.textRenderer = new GDTextRenderer(message.getString(), x, textY, x + width, textY + 9, 1.0f, textColor, false);
+        this.textRenderer = new GDTextRenderer(message.getString(), x + 4, textY, x + width - 4, textY + 9, 1.0f, textColor, false);
         this.textRenderer.setCentered(true);
     }
 
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        long now = System.currentTimeMillis();
-        float dt = (now - lastTime) / (float) GuiConstants.BUTTON_ANIM_DURATION_MS;
-        lastTime = now;
-
+        updateTextRendererBounds();
         boolean hovered = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
-
-        if (hovered) {
-            hoverProgress = Math.min(1.0f, hoverProgress + dt);
-        } else {
-            hoverProgress = Math.max(0.0f, hoverProgress - dt);
-        }
-
-        guiGraphics.fill(x, y, x + width, y + height, GuiConstants.COLOR_BG);
-
-        textRenderer.render(guiGraphics, partialTick);
-
-        if (hoverProgress > 0.001f) {
-            float ease = 1.0f - (float) Math.pow(1.0f - hoverProgress, 3);             float floatBarWidth = width * ease;
-            
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(x, y + height - 1.0f, 0);
-            guiGraphics.pose().scale(floatBarWidth, 1.0f, 1.0f);
-            guiGraphics.fill(0, 0, 1, 1, GuiConstants.COLOR_GOLD);
-            guiGraphics.pose().popPose();
-        }
+        BattlefieldUiTheme.button(guiGraphics,x,y,width,height,hovered,active);
+        int color = hovered && active ? BattlefieldUiTheme.palette().onSelection()
+            : !active && textColor == GuiConstants.COLOR_WHITE ? BattlefieldUiTheme.palette().muted()
+            : BattlefieldUiTheme.textColor(textColor);
+        // Native refresh feedback deliberately disables this button while showing a
+        // status message. Preserve its explicit state color and long-label scrolling.
+        textRenderer.setOverrideColor(color);
+        textRenderer.render(guiGraphics,partialTick);
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -110,11 +92,14 @@ public class GDButton {
     
     private void updateTextRendererBounds() {
         if (textRenderer != null) {
-            int textY = y + (height - 9) / 2;
-            textRenderer.setX1(x);
+            float scale=Math.min(1f,Math.max(1,height-4)/(float)BattlefieldUiTheme.textHeight());
+            int textHeight=Math.max(1,(int)Math.ceil(BattlefieldUiTheme.textHeight()*scale));
+            int textY = y + (height - textHeight) / 2;
+            textRenderer.setX1(x + 4);
             textRenderer.setY1(textY);
-            textRenderer.setX2(x + width);
-            textRenderer.setY2(textY + 9);
+            textRenderer.setX2(x + width - 4);
+            textRenderer.setY2(textY + textHeight);
+            textRenderer.setFontSize(scale);
         }
     }
     

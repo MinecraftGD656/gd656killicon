@@ -7,7 +7,19 @@
   "mixins": [
     "superbwarfare.VehicleEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "client.TaczHitMarkerMixin",
+    "client.BattlefieldChatMixin",
+    "client.BattlefieldChatScreenMixin",
+    "client.BattlefieldConquestChatLayoutMixin",
+    "client.XaeroObjectiveWorldMixin",
+    "client.XaeroObjectiveMapMixin",
+    "client.XaeroMinimapRenderMixin",
+    "client.XaeroMinimapTiltMixin",
+    "client.BattlefieldObservedKillerMixin",
+    "client.BattlefieldObservedKillerColorMixin",
+    "client.BattlefieldDownedScreenMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

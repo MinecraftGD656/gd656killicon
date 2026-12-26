@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.tabs;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.resources.language.I18n;
@@ -18,6 +19,8 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import org.mods.gd656killicon.client.gui.elements.GDButton;
 import org.mods.gd656killicon.network.packet.ScoreboardSyncPacket;
+import org.mods.gd656killicon.client.gui.scoreboard.ScoreboardPresentation;
+import org.mods.gd656killicon.client.gui.scoreboard.ScoreboardPresentation.SortType;
 import net.minecraftforge.fml.ModList;
 
 import java.util.function.Consumer;
@@ -31,6 +34,7 @@ public class ScoreboardTab extends ConfigTabContent {
     private GDButton refreshButton;
     private GDButton columnModeButton;
     private GDButton toggleOfflineButton;
+    private GDButton battlefieldPreviewButton;
     private static boolean hideOffline = false;
 
     private static List<ScoreboardSyncPacket.Entry> leaderboardData = new ArrayList<>();
@@ -54,9 +58,6 @@ public class ScoreboardTab extends ConfigTabContent {
     private long refreshStatusUntil = 0L;
     private boolean refreshStatusLocked = false;
     
-    private enum SortType {
-        NAME, SCORE, KILL, DEATH, ASSIST, REVIVE, PING
-    }
     private final SortType[] panelSortType = new SortType[]{SortType.SCORE, SortType.SCORE, SortType.SCORE, SortType.SCORE};
     private final boolean[] panelSortAscending = new boolean[]{false, false, false, false};
     private final double[] panelScrollY = new double[]{0, 0, 0, 0};
@@ -93,6 +94,10 @@ public class ScoreboardTab extends ConfigTabContent {
         super(minecraft, "gd656killicon.client.gui.config.tab.scoreboard");
     }
 
+    public static boolean isOfflineHidden() { return hideOffline; }
+
+    public static void toggleOfflineVisibility() { hideOffline = !hideOffline; }
+
     public static void updateData(List<ScoreboardSyncPacket.Entry> entries, int offset, int totalCount, long requestId, int serverLayoutColumns, String[] serverPanelTeams) {
         ScoreboardLoadoutConfigManager.clearServerSuggestions();
         if (offset <= 0) {
@@ -120,6 +125,8 @@ public class ScoreboardTab extends ConfigTabContent {
 
         // 将服务端数据合并到本地缓存
         LocalLeaderboardCache.mergeAndSave(leaderboardData);
+        org.mods.gd656killicon.client.gui.scoreboard.BattlefieldScoreboardScreen.receiveNativeData(
+            entries, offset, totalCount, requestId, serverLayoutColumns, serverPanelTeams);
     }
 
     private void handleHeaderClick(int panelIndex, SortType type, int button) {
@@ -197,85 +204,21 @@ public class ScoreboardTab extends ConfigTabContent {
         if (toggleOfflineButton != null && toggleOfflineButton.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
+        if (battlefieldPreviewButton != null && battlefieldPreviewButton.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
 
         if (mouseX >= area3X1 && mouseX <= area3X2 && mouseY >= area3Y1 && mouseY <= area3Y2) {
             double adjustedMouseY = mouseY + scrollY3;
-            
-            int currentY = area3Y1;
-            int rowHeight = GuiConstants.ROW_HEADER_HEIGHT;
-            
-            for (int i = 0; i < 10; i++) {                 if (mouseX >= area3X1 && mouseX <= area3X2 && adjustedMouseY >= currentY && adjustedMouseY <= currentY + rowHeight) {
-                    GDRowRenderer renderer = area3Renderers.get(i);
-                    if (renderer.mouseClicked(mouseX, adjustedMouseY, button)) {
-                        return true;
-                    }
-                }
-                currentY += (rowHeight + 1);
-
-                if (i == 6 && isNemesisExpanded) {
-                    java.util.List<org.mods.gd656killicon.client.stats.ClientStatsManager.PlayerStat> topNemesis = 
-                        org.mods.gd656killicon.client.stats.ClientStatsManager.getTopNemesisPlayers(3);
-                    
-                    for (int j = 0; j < topNemesis.size(); j++) {
-                        if (mouseX >= area3X1 + rowHeight && mouseX <= area3X2 && adjustedMouseY >= currentY && adjustedMouseY <= currentY + rowHeight) {
-                            if (j < nemesisDetailRenderers.size()) {
-                                if (nemesisDetailRenderers.get(j).mouseClicked(mouseX, adjustedMouseY, button)) {
-                                    return true;
-                                }
-                            }
-                        }
-                        currentY += (rowHeight + 1);
-                    }
-                }
-
-                if (i == 7 && isMobExpanded) {
-                    java.util.List<org.mods.gd656killicon.client.stats.ClientStatsManager.MobStat> topMobs = 
-                        org.mods.gd656killicon.client.stats.ClientStatsManager.getTopKilledMobs(3);
-                    
-                    for (int j = 0; j < topMobs.size(); j++) {
-                        if (mouseX >= area3X1 + rowHeight && mouseX <= area3X2 && adjustedMouseY >= currentY && adjustedMouseY <= currentY + rowHeight) {
-                            if (j < mobDetailRenderers.size()) {
-                                if (mobDetailRenderers.get(j).mouseClicked(mouseX, adjustedMouseY, button)) {
-                                    return true;
-                                }
-                            }
-                        }
-                        currentY += (rowHeight + 1);
-                    }
-                }
-
-                if (i == 8 && isPlayerExpanded) {
-                    java.util.List<org.mods.gd656killicon.client.stats.ClientStatsManager.PlayerStat> topPlayers = 
-                        org.mods.gd656killicon.client.stats.ClientStatsManager.getTopKilledPlayers(3);
-                    
-                    for (int j = 0; j < topPlayers.size(); j++) {
-                        if (mouseX >= area3X1 + rowHeight && mouseX <= area3X2 && adjustedMouseY >= currentY && adjustedMouseY <= currentY + rowHeight) {
-                            if (j < playerDetailRenderers.size()) {
-                                if (playerDetailRenderers.get(j).mouseClicked(mouseX, adjustedMouseY, button)) {
-                                    return true;
-                                }
-                            }
-                        }
-                        currentY += (rowHeight + 1);
-                    }
-                }
-
-                if (i == 9 && isWeaponExpanded) {
-                    java.util.List<org.mods.gd656killicon.client.stats.ClientStatsManager.WeaponStat> topWeapons = 
-                        org.mods.gd656killicon.client.stats.ClientStatsManager.getTopUsedWeapons(3);
-                    
-                    for (int j = 0; j < topWeapons.size(); j++) {
-                        if (mouseX >= area3X1 + rowHeight && mouseX <= area3X2 && adjustedMouseY >= currentY && adjustedMouseY <= currentY + rowHeight) {
-                            if (j < weaponDetailRenderers.size()) {
-                                if (weaponDetailRenderers.get(j).mouseClicked(mouseX, adjustedMouseY, button)) {
-                                    return true;
-                                }
-                            }
-                        }
-                        currentY += (rowHeight + 1);
-                    }
-                }
-            }
+            if (clickStatRows(area3Renderers, area3Renderers.size(), mouseX, adjustedMouseY, button)) return true;
+            if (isNemesisExpanded && clickStatRows(nemesisDetailRenderers,
+                org.mods.gd656killicon.client.stats.ClientStatsManager.getTopNemesisPlayers(3).size(), mouseX, adjustedMouseY, button)) return true;
+            if (isMobExpanded && clickStatRows(mobDetailRenderers,
+                org.mods.gd656killicon.client.stats.ClientStatsManager.getTopKilledMobs(3).size(), mouseX, adjustedMouseY, button)) return true;
+            if (isPlayerExpanded && clickStatRows(playerDetailRenderers,
+                org.mods.gd656killicon.client.stats.ClientStatsManager.getTopKilledPlayers(3).size(), mouseX, adjustedMouseY, button)) return true;
+            if (isWeaponExpanded && clickStatRows(weaponDetailRenderers,
+                org.mods.gd656killicon.client.stats.ClientStatsManager.getTopUsedWeapons(3).size(), mouseX, adjustedMouseY, button)) return true;
         }
         
         int panelIndex = findPanelAt(mouseX, mouseY);
@@ -292,6 +235,13 @@ public class ScoreboardTab extends ConfigTabContent {
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private boolean clickStatRows(List<GDRowRenderer> rows, int count, double mouseX, double mouseY, int button) {
+        for (int i = 0; i < Math.min(count, rows.size()); i++) {
+            if (rows.get(i).mouseClicked(mouseX, mouseY, button)) return true;
+        }
+        return false;
     }
 
     @Override
@@ -346,7 +296,7 @@ public class ScoreboardTab extends ConfigTabContent {
             }
         }
 
-        int area3ContentHeight = 10 * (GuiConstants.ROW_HEADER_HEIGHT + 1);
+        int area3ContentHeight = (ModList.get().isLoaded("gd656conquest") ? 11 : 10) * (GuiConstants.ROW_HEADER_HEIGHT + 1);
         if (isNemesisExpanded) {
             java.util.List<org.mods.gd656killicon.client.stats.ClientStatsManager.PlayerStat> topNemesis = 
                 org.mods.gd656killicon.client.stats.ClientStatsManager.getTopNemesisPlayers(3);
@@ -658,7 +608,7 @@ public class ScoreboardTab extends ConfigTabContent {
         stats.add(new String[]{" " + net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.scoreboard.stat.most_killed_player"), org.mods.gd656killicon.client.stats.ClientStatsManager.getMostKilledPlayer()});
         stats.add(new String[]{" " + net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.scoreboard.stat.most_used_weapon"), org.mods.gd656killicon.client.stats.ClientStatsManager.getMostUsedWeapon()});
 
-        guiGraphics.enableScissor(area3X1, area3Y1, area3X2, area3Y2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,area3X1, area3Y1, area3X2, area3Y2);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, -scrollY3, 0);
 
@@ -689,10 +639,10 @@ public class ScoreboardTab extends ConfigTabContent {
 
             String[] statRow = stats.get(i);
             if (callback != null) {
-                renderer.addColumn(statRow[0], 70, GuiConstants.COLOR_GOLD, false, false, callback);
+                renderer.addColumn(statRow[0], (x2-x1)*2/3, GuiConstants.COLOR_GOLD, false, false, callback);
                 renderer.addColumn(statRow[1], -1, GuiConstants.COLOR_WHITE, true, true, callback);
             } else {
-                renderer.addColumn(statRow[0], 70, GuiConstants.COLOR_GOLD, false, false);
+                renderer.addColumn(statRow[0], (x2-x1)*2/3, GuiConstants.COLOR_GOLD, false, false);
                 renderer.addColumn(statRow[1], -1, GuiConstants.COLOR_WHITE, true, true);
             }
             
@@ -867,7 +817,7 @@ public class ScoreboardTab extends ConfigTabContent {
         panelContentHeight[panelIndex] = contentHeight;
         panelViewHeight[panelIndex] = viewHeight;
         ColumnLayout layout = computeColumnLayout(x2 - x1, shouldShowDedicatedReviveColumn());
-        guiGraphics.enableScissor(x1, contentY1, x2, contentY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x1, contentY1, x2, contentY2);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, -panelScrollY[panelIndex], 0);
         int visualIndex = 0;
@@ -905,22 +855,20 @@ public class ScoreboardTab extends ConfigTabContent {
         boolean allowTeamFilterClick = !ScoreboardLoadoutConfigManager.isDisplayModeLockedToAuto()
             && ScoreboardLoadoutConfigManager.getDisplayMode() != ScoreboardLoadoutConfigManager.DisplayMode.AUTO;
         renderer.addColoredColumn(getPanelTeamInfo(panelIndex), layout.nameWidth, false, false, allowTeamFilterClick ? (btn) -> openPanelTeamSelector(panelIndex) : null);
-        renderer.addColumn(net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.tab.scoreboard.header.score"), layout.scoreWidth, GuiConstants.COLOR_WHITE, true, true, (btn) -> handleHeaderClick(panelIndex, SortType.SCORE, btn));
-        renderer.addColumn(net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.tab.scoreboard.header.kill"), layout.killWidth, GuiConstants.COLOR_WHITE, false, true, (btn) -> handleHeaderClick(panelIndex, SortType.KILL, btn));
+        renderer.addColumn(columnLabel("score", "PTS", layout.scoreWidth), layout.scoreWidth, GuiConstants.COLOR_WHITE, true, true, (btn) -> handleHeaderClick(panelIndex, SortType.SCORE, btn));
+        renderer.addColumn(columnLabel("kill", "K", layout.killWidth), layout.killWidth, GuiConstants.COLOR_WHITE, false, true, (btn) -> handleHeaderClick(panelIndex, SortType.KILL, btn));
         renderer.addColumn(
-            net.minecraft.client.resources.language.I18n.get(useReviveColumn
-                ? "gd656killicon.client.gui.config.tab.scoreboard.header.revive"
-                : "gd656killicon.client.gui.config.tab.scoreboard.header.death"),
+            columnLabel(useReviveColumn ? "revive" : "death", useReviveColumn ? "R" : "D", layout.deathWidth),
             layout.deathWidth,
             GuiConstants.COLOR_WHITE,
             false,
             true,
             (btn) -> handleHeaderClick(panelIndex, useReviveColumn ? SortType.REVIVE : SortType.DEATH, btn)
         );
-        renderer.addColumn(net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.tab.scoreboard.header.assist"), layout.assistWidth, GuiConstants.COLOR_WHITE, false, true, (btn) -> handleHeaderClick(panelIndex, SortType.ASSIST, btn));
+        renderer.addColumn(columnLabel("assist", "A", layout.assistWidth), layout.assistWidth, GuiConstants.COLOR_WHITE, false, true, (btn) -> handleHeaderClick(panelIndex, SortType.ASSIST, btn));
         if (showDedicatedReviveColumn) {
             renderer.addColumn(
-                net.minecraft.client.resources.language.I18n.get("gd656killicon.client.gui.config.tab.scoreboard.header.revive"),
+                columnLabel("revive", "R", layout.reviveWidth),
                 layout.reviveWidth,
                 GuiConstants.COLOR_WHITE,
                 false,
@@ -1038,58 +986,29 @@ public class ScoreboardTab extends ConfigTabContent {
     }
 
     private boolean isConquestMatchScoreboardJoined() {
-        if (isConquestSoloMatchScoreboardJoined()) {
-            return true;
-        }
-        if (minecraft.player == null || ScoreboardLoadoutConfigManager.getEffectiveColumns(true) != 2) {
-            return false;
-        }
-        String leftTeam = resolveBoundTeamName(ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(0, true));
-        String rightTeam = resolveBoundTeamName(ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(1, true));
-        if (!isConquestRuntimeTeamName(leftTeam) || !isConquestRuntimeTeamName(rightTeam)) {
-            return false;
-        }
-        String selfTeamName = getSelfTeamName();
-        if (selfTeamName.isBlank()) {
-            net.minecraft.world.scores.Team selfTeam = minecraft.player.getTeam();
-            selfTeamName = selfTeam == null || selfTeam.getName() == null ? "" : selfTeam.getName();
-        }
-        if (selfTeamName.isBlank()) {
-            return false;
-        }
-        return selfTeamName.equals(leftTeam) || selfTeamName.equals(rightTeam);
+        String fallbackTeam = minecraft.player == null || minecraft.player.getTeam() == null
+            ? "" : minecraft.player.getTeam().getName();
+        return ScoreboardPresentation.conquest(leaderboardData,
+            minecraft.player == null ? null : minecraft.player.getUUID(), fallbackTeam,
+            ScoreboardLoadoutConfigManager.getEffectiveColumns(true),
+            ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(0, true),
+            ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(1, true),
+            ScoreboardLoadoutConfigManager.isServerForcingSoloMode());
     }
 
     private boolean isTeamAll(String bind) {
-        return ScoreboardLoadoutConfigManager.TEAM_ALL.equals(bind) || ScoreboardLoadoutConfigManager.TEAM_CONQUEST_SOLO.equals(bind);
+        return ScoreboardPresentation.allTeams(bind);
     }
 
     private boolean isConquestSoloMatchScoreboardJoined() {
-        if (ScoreboardLoadoutConfigManager.isServerForcingSoloMode()) {
-            return true;
-        }
-        if (minecraft.player == null || ScoreboardLoadoutConfigManager.getEffectiveColumns(true) != 1) {
-            return false;
-        }
-        String teamBind = ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(0, true);
-        if (!isTeamAll(teamBind)) {
-            return false;
-        }
-        for (ScoreboardSyncPacket.Entry item : leaderboardData) {
-            if (!item.online) {
-                continue;
-            }
-            String normalized = item.teamName == null ? "" : item.teamName.toLowerCase(java.util.Locale.ROOT);
-            if (normalized.startsWith("room_") && normalized.contains("_camp_")) {
-                return true;
-            }
-        }
-        return false;
+        return ScoreboardPresentation.solo(leaderboardData,
+            ScoreboardLoadoutConfigManager.getEffectiveColumns(true),
+            ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(0, true),
+            ScoreboardLoadoutConfigManager.isServerForcingSoloMode(), minecraft.player != null);
     }
 
     private boolean isConquestRuntimeTeamName(String teamName) {
-        String normalized = teamName == null ? "" : teamName.toLowerCase(java.util.Locale.ROOT);
-        return normalized.startsWith("room_") && normalized.contains("_camp_");
+        return ScoreboardPresentation.runtimeTeam(teamName);
     }
 
     private String getSelfTeamName() {
@@ -1135,25 +1054,19 @@ public class ScoreboardTab extends ConfigTabContent {
         return -1;
     }
 
+    private String columnLabel(String key, String compact, int width) {
+        String value=I18n.get("gd656killicon.client.gui.config.tab.scoreboard.header."+key);
+        return BattlefieldUiTheme.textWidth(value)<=width-4 ? value : compact;
+    }
+
     private ColumnLayout computeColumnLayout(int panelWidth, boolean showDedicatedReviveColumn) {
-        int rankWidth = 17;
-        int nameMin = 25;
-        int scoreMin = 15;
-        int otherMin = 10;
-        int statColumnCount = showDedicatedReviveColumn ? 5 : 4;
-        int minTotal = rankWidth + nameMin + scoreMin + otherMin * statColumnCount;
-        int extra = Math.max(0, panelWidth - minTotal);
-        int nameWidth = nameMin + extra / 2;
-        int scoreWidth = scoreMin + extra / 4;
-        int remaining = extra - (nameWidth - nameMin) - (scoreWidth - scoreMin);
-        int statExtraBase = remaining / statColumnCount;
-        int statRemainder = remaining - statExtraBase * statColumnCount;
-        int killWidth = otherMin + statExtraBase;
-        int deathWidth = otherMin + statExtraBase;
-        int assistWidth = otherMin + statExtraBase;
-        int reviveWidth = showDedicatedReviveColumn ? otherMin + statExtraBase : 0;
-        int pingWidth = otherMin + statExtraBase + statRemainder;
-        return new ColumnLayout(rankWidth, nameWidth, scoreWidth, killWidth, deathWidth, assistWidth, reviveWidth, pingWidth);
+        int rankWidth=Math.min(17,Math.max(8,panelWidth/16));
+        int statColumnCount=showDedicatedReviveColumn ? 5 : 4;
+        int statWidth=Math.max(1,Math.min(44,panelWidth/(statColumnCount+7)));
+        int scoreWidth=statWidth+Math.min(10,statWidth);
+        int nameWidth=Math.max(0,panelWidth-rankWidth-scoreWidth-statWidth*statColumnCount);
+        return new ColumnLayout(rankWidth,nameWidth,scoreWidth,statWidth,statWidth,statWidth,
+            showDedicatedReviveColumn?statWidth:0,statWidth);
     }
 
     private int tint(int argbColor, float delta) {
@@ -1214,40 +1127,9 @@ public class ScoreboardTab extends ConfigTabContent {
     }
 
     private List<ScoreboardSyncPacket.Entry> getPanelEntries(int panelIndex) {
-        List<ScoreboardSyncPacket.Entry> list = new ArrayList<>();
-        String bind = ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(panelIndex, true);
-        String boundTeamName = resolveBoundTeamName(bind);
-        for (ScoreboardSyncPacket.Entry entry : leaderboardData) {
-            if (hideOffline && !entry.online) {
-                continue;
-            }
-            if (!isTeamAll(bind) && !boundTeamName.equals(entry.teamName)) {
-                continue;
-            }
-            list.add(entry);
-        }
-        SortType sortType = panelSortType[panelIndex];
-        boolean ascending = panelSortAscending[panelIndex];
-        list.sort((a, b) -> {
-            int result = switch (sortType) {
-                case NAME -> {
-                    String nameA = a.lastLoginName != null ? a.lastLoginName : a.name;
-                    String nameB = b.lastLoginName != null ? b.lastLoginName : b.name;
-                    yield nameA.compareToIgnoreCase(nameB);
-                }
-                case SCORE -> Integer.compare(a.score, b.score);
-                case KILL -> Integer.compare(a.kill, b.kill);
-                case DEATH -> Integer.compare(a.death, b.death);
-                case ASSIST -> Integer.compare(a.assist, b.assist);
-                case REVIVE -> Integer.compare(a.revive, b.revive);
-                case PING -> Integer.compare(resolvePing(a), resolvePing(b));
-            };
-            if (result == 0) {
-                result = a.uuid.compareTo(b.uuid);
-            }
-            return ascending ? result : -result;
-        });
-        return list;
+        return ScoreboardPresentation.rows(leaderboardData,
+            ScoreboardLoadoutConfigManager.getEffectivePanelTeamBinding(panelIndex, true),
+            hideOffline, panelSortType[panelIndex], panelSortAscending[panelIndex], this::resolvePing);
     }
 
     private List<GDTextRenderer.ColoredText> getPanelTeamInfo(int panelIndex) {
@@ -1362,29 +1244,11 @@ public class ScoreboardTab extends ConfigTabContent {
     }
 
     private String resolveBoundTeamName(String bind) {
-        if (bind == null || bind.isBlank() || isTeamAll(bind)) {
-            return bind;
-        }
-        int separator = bind.indexOf('|');
-        if (separator <= 0) {
-            return bind;
-        }
-        return bind.substring(0, separator);
+        return ScoreboardPresentation.teamKey(bind);
     }
 
     private int resolveBoundTeamConfiguredMax(String bind) {
-        if (bind == null || bind.isBlank()) {
-            return 0;
-        }
-        int separator = bind.indexOf("|cap=");
-        if (separator < 0 || separator + 5 >= bind.length()) {
-            return 0;
-        }
-        try {
-            return Integer.parseInt(bind.substring(separator + 5));
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
+        return ScoreboardPresentation.capacity(bind);
     }
 
     private void openColumnModeSelector() {
@@ -1590,5 +1454,20 @@ public class ScoreboardTab extends ConfigTabContent {
 
     @Override
     protected void renderSideButtons(net.minecraft.client.gui.GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, int screenWidth, int screenHeight) {
+        int x = GuiConstants.DEFAULT_PADDING;
+        int y = screenHeight - GuiConstants.DEFAULT_PADDING - GuiConstants.ROW_HEADER_HEIGHT;
+        int fullWidth = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3;
+        int width = (fullWidth - 4) / 2;
+        x += width + 4;
+        if (battlefieldPreviewButton == null) {
+            battlefieldPreviewButton = new GDButton(x, y, width, GuiConstants.ROW_HEADER_HEIGHT,
+                Component.literal("打开战地计分板"), button -> minecraft.setScreen(
+                    new org.mods.gd656killicon.client.gui.scoreboard.BattlefieldScoreboardScreen(minecraft.screen)));
+        }
+        battlefieldPreviewButton.setX(x);
+        battlefieldPreviewButton.setY(y);
+        battlefieldPreviewButton.setWidth(width);
+        battlefieldPreviewButton.active = minecraft.player != null;
+        battlefieldPreviewButton.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 }

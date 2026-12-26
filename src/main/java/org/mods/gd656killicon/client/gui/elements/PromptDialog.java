@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.elements;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -215,16 +216,17 @@ public class PromptDialog {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, 0, 500.0f);
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
 
         int dimColor = 0x88444444;
         guiGraphics.fill(0, 0, screenWidth, screenHeight, dimColor);
 
         int fontHeight = minecraft.font.lineHeight;
         int maxWidth = INPUT_WIDTH;
-        java.util.List<net.minecraft.util.FormattedCharSequence> lines = minecraft.font.split(Component.literal(message), maxWidth);
-        int messageHeight = Math.max(INPUT_HEIGHT, lines.size() * fontHeight);
+        messageRenderer.setX1(0);
+        messageRenderer.setX2(maxWidth);
+        int messageHeight = Math.max(INPUT_HEIGHT, messageRenderer.getFinalHeight());
         int inputX = (screenWidth - INPUT_WIDTH) / 2;
         int inputY = (screenHeight - messageHeight) / 2;
         int titleY = inputY - fontHeight - GuiConstants.DEFAULT_PADDING + 6;
@@ -235,7 +237,7 @@ public class PromptDialog {
         int containerRight = inputX + INPUT_WIDTH + GuiConstants.DEFAULT_PADDING;
         int containerBottom = buttonsY + BUTTON_HEIGHT + GuiConstants.DEFAULT_PADDING;
 
-        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, GuiConstants.COLOR_BG);
+        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, BattlefieldUiTheme.palette().header());
 
         if (titleRenderer != null) {
             titleRenderer.setX1(inputX);

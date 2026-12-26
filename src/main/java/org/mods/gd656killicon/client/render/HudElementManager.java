@@ -74,6 +74,7 @@ public class HudElementManager {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         
+        boolean themedViewport=org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackViewport.begin(guiGraphics);
         try {
             int screenWidth = mc.getWindow().getGuiScaledWidth();
             int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -84,6 +85,7 @@ public class HudElementManager {
                     String elementId = category + "/" + rendererEntry.getKey();
                     IHudRenderer renderer = rendererEntry.getValue();
                     JsonObject config = ElementConfigManager.getElementConfig(presetId, elementId);
+                    if(themedViewport&&config==null)continue;
                     float rotationAngle = config != null && config.has("rotation_angle") ? config.get("rotation_angle").getAsFloat() : 0.0f;
                     if (Math.abs(rotationAngle) <= 0.001f) {
                         renderer.render(guiGraphics, partialTick);
@@ -104,6 +106,7 @@ public class HudElementManager {
                 }
             }
         } finally {
+            if(themedViewport)org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackViewport.end();
             RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             RenderSystem.disableBlend();
         }

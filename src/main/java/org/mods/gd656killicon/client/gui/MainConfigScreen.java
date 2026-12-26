@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,6 +30,8 @@ public class MainConfigScreen extends Screen {
     private GDButton btnSaveExit;
     private boolean showExitConfirmation = false;
     private Runnable pendingExitAction;
+    private Runnable lobbyExitAction;
+    private final java.util.List<Button> footerButtons=new java.util.ArrayList<>();
 
     public MainConfigScreen(Screen parent) {
         super(Component.translatable("gd656killicon.client.gui.config.title"));
@@ -48,13 +51,22 @@ public class MainConfigScreen extends Screen {
         header.setSelectedTab(initialTabIndex);
     }
 
+    public void requestExitTo(Runnable destination){lobbyExitAction=destination;onClose();}
+    private void finishExit(){Runnable action=lobbyExitAction;lobbyExitAction=null;if(action!=null)action.run();else minecraft.setScreen(parent);}
     public Screen getParentScreen() {
         return parent;
+    }
+    private void footer(String label,int x,int buttonWidth,Runnable action,boolean enabled){
+        var button=new org.mods.gd656killicon.client.gui.theme.BattlefieldButton(x,height-24,buttonWidth,20,Component.literal(label),b->action.run());button.active=enabled;footerButtons.add(addRenderableWidget(button));
     }
 
     @Override
     protected void init() {
         super.init();
+        footerButtons.clear();int shortcutWidth=Math.min(100,(width-32)/3),shortcutLeft=(width-shortcutWidth*3-16)/2;
+        footer("个人档案",shortcutLeft,shortcutWidth,()->requestExitTo(()->minecraft.setScreen(new org.mods.gd656killicon.client.profile.ProfileScreen(new MainConfigScreen(parent)))),minecraft.player!=null);
+        footer("组队与好友",shortcutLeft+shortcutWidth+8,shortcutWidth,()->requestExitTo(()->minecraft.setScreen(org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbySource.provider().page("social",new MainConfigScreen(parent)))),minecraft.player!=null&&org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbySource.provider()!=null);
+        footer("显示与兼容",shortcutLeft+(shortcutWidth+8)*2,shortcutWidth,()->requestExitTo(()->minecraft.setScreen(new org.mods.gd656killicon.client.gui.theme.BattlefieldDisplayScreen(parent))),true);
         
         int btnWidth = 100;
         int btnHeight = GuiConstants.ROW_HEADER_HEIGHT;
@@ -71,12 +83,13 @@ public class MainConfigScreen extends Screen {
         btnExitNoSave = new GDButton(startX, btnY, btnWidth, btnHeight, Component.translatable("gd656killicon.client.gui.config.exit_dialog.exit_no_save"), (btn) -> {
             pendingExitAction = () -> {
                 ConfigManager.discardChanges();
-                minecraft.setScreen(parent);
+                finishExit();
             };
         });
         
         btnCancel = new GDButton(startX + btnWidth + spacing, btnY, btnWidth, btnHeight, Component.translatable("gd656killicon.client.gui.config.exit_dialog.return"), (btn) -> {
             showExitConfirmation = false;
+            lobbyExitAction = null;
         });
         
         btnSaveExit = new GDButton(startX + (btnWidth + spacing) * 2, btnY, btnWidth, btnHeight, Component.translatable("gd656killicon.client.gui.config.exit_dialog.save_exit"), (btn) -> {
@@ -84,7 +97,7 @@ public class MainConfigScreen extends Screen {
                 boolean showAceLogo = ClientConfigManager.isEnableAceLag()
                     && ClientConfigManager.isAceLagConfigChangedInEdit();
                 ConfigManager.saveChanges();
-                minecraft.setScreen(parent);
+                finishExit();
                 if (showAceLogo) {
                     HudElementManager.trigger("global", "ace_logo", IHudRenderer.TriggerContext.of(0, -1));
                 }
@@ -156,7 +169,7 @@ public class MainConfigScreen extends Screen {
             showExitConfirmation = true;
         } else {
             ConfigManager.discardChanges();
-            minecraft.setScreen(parent);
+            finishExit();
         }
     }
 
@@ -208,18 +221,22 @@ public class MainConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        GuiConstants.COLOR_GOLD = BattlefieldUiTheme.palette().accent();
+        GuiConstants.COLOR_GOLD_ORANGE = BattlefieldUiTheme.palette().accent();
+        GuiConstants.COLOR_DARK_GOLD_ORANGE = BattlefieldUiTheme.palette().muted();
+        GuiConstants.COLOR_BLACK = BattlefieldUiTheme.palette().panel();
         if (showExitConfirmation) {
             if (minecraft.level == null) {
                 renderGildedBlackstoneBackground(guiGraphics);
             } else {
-                renderBackground(guiGraphics);
+                BattlefieldUiTheme.background(guiGraphics,width,height);
             }
             
             int textHeight = font.lineHeight;
             int gap = 5;
             int groupHeight = textHeight + gap + GuiConstants.ROW_HEADER_HEIGHT;
             int groupY = (height - groupHeight) / 2;
-            guiGraphics.drawCenteredString(font, Component.translatable("gd656killicon.client.gui.config.exit_dialog.title"), width / 2, groupY, GuiConstants.COLOR_WHITE);
+            BattlefieldUiTheme.centered(guiGraphics, Component.translatable("gd656killicon.client.gui.config.exit_dialog.title"), width / 2, groupY, GuiConstants.COLOR_WHITE);
             
             if (btnExitNoSave != null) btnExitNoSave.render(guiGraphics, mouseX, mouseY, partialTick);
             if (btnCancel != null) btnCancel.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -231,16 +248,19 @@ public class MainConfigScreen extends Screen {
         if (minecraft.level == null) {
             renderGildedBlackstoneBackground(guiGraphics);
         } else {
-            renderBackground(guiGraphics);
+            BattlefieldUiTheme.background(guiGraphics,width,height);
         }
         
+        if (minecraft.level == null) BattlefieldUiTheme.background(guiGraphics,width,height);
         header.render(guiGraphics, width, mouseX, mouseY, partialTick);
         
         ConfigTabContent activeTab = header.getSelectedTabContent();
         if (activeTab != null) {
-            activeTab.render(guiGraphics, mouseX, mouseY, partialTick, width, height, GuiConstants.HEADER_HEIGHT);
+            activeTab.render(guiGraphics, mouseX, mouseY, partialTick, width, height-28, GuiConstants.HEADER_HEIGHT);
         }
         
+        guiGraphics.fill(0,height-28,width,height,BattlefieldUiTheme.palette().background());
+        guiGraphics.fill(0,height-28,width,height-27,BattlefieldUiTheme.palette().line());
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
@@ -252,6 +272,7 @@ public class MainConfigScreen extends Screen {
             if (btnSaveExit != null && btnSaveExit.mouseClicked(mouseX, mouseY, button)) return true;
             return true;
         }
+        for(Button shortcut:footerButtons)if(shortcut.mouseClicked(mouseX,mouseY,button))return true;
         if (header.mouseClicked(mouseX, mouseY, button)) {
             this.quickScoreboardMode = false;
             return true;
@@ -343,6 +364,7 @@ public class MainConfigScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (quickScoreboardMode && KeyBindings.matches(KeyBindings.OPEN_SCOREBOARD, keyCode)) return true;
         if (showExitConfirmation) {
             if (keyCode == 256) {                 showExitConfirmation = false;
                 return true;
@@ -353,6 +375,7 @@ public class MainConfigScreen extends Screen {
         if (activeTab != null && activeTab.keyPressed(keyCode, scanCode, modifiers)) {
             return true;
         }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_F6) { BattlefieldUiTheme.cycle(); return true; }
         if (quickScoreboardMode && keyCode == 256) {
             onClose();
             return true;
@@ -361,6 +384,7 @@ public class MainConfigScreen extends Screen {
     }
 
     private void renderGildedBlackstoneBackground(GuiGraphics guiGraphics) {
+        if(org.mods.gd656killicon.client.gui.theme.lobby.BattlefieldLobbyScreen.embedding())return;
         RenderSystem.setShaderTexture(0, resolveBackgroundTexture());
         RenderSystem.setShaderColor(0.25F, 0.25F, 0.25F, 1.0F);         
         int size = 32;         int cols = width / size + 1;

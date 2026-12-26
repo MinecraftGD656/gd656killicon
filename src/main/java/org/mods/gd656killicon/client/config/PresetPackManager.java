@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.zip.ZipEntry;
@@ -126,6 +128,19 @@ public class PresetPackManager {
             try (InputStreamReader reader = new InputStreamReader(zipFile.getInputStream(configEntry), StandardCharsets.UTF_8)) {
                 presetJson = GSON.fromJson(reader, JsonObject.class);
             }
+            Path assetsRoot = ASSETS_DIR.toAbsolutePath().normalize();
+            if (targetId == null || targetId.contains("/") || targetId.contains("\\")) throw new IOException("Invalid preset ID");
+            Path targetAssetsDir = checkedImportPath(assetsRoot, targetId);
+            if (!existingImportLocation(targetAssetsDir).equals(existingImportLocation(assetsRoot).resolve(targetId))) throw new IOException("Preset directory redirects outside its ID");
+            Map<ZipEntry, Path> assets = new LinkedHashMap<>();
+            Enumeration<? extends ZipEntry> entries = zipFile.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName().replace('\\', '/');
+                if (name.startsWith("assets/") && !entry.isDirectory()) {
+                    assets.put(entry, checkedImportPath(targetAssetsDir, name.substring("assets/".length())));
+                }
+            }
             
             ElementPreset preset = new ElementPreset();
             if (presetJson.has("display_name")) {
@@ -144,25 +159,17 @@ public class PresetPackManager {
             ElementConfigManager.getActivePresets().put(targetId, preset);
             ElementConfigManager.saveConfig();             ElementConfigManager.ensurePresetAssets(targetId);
             
-            Path targetAssetsDir = ASSETS_DIR.resolve(targetId);
             if (!Files.exists(targetAssetsDir)) {
                 Files.createDirectories(targetAssetsDir);
             }
             
-            Enumeration<? extends ZipEntry> entries = zipFile.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (entry.getName().startsWith("assets/") && !entry.isDirectory()) {
-                    String relativePath = entry.getName().substring("assets/".length());
-                    Path targetPath = targetAssetsDir.resolve(relativePath);
-                    
-                    if (!Files.exists(targetPath.getParent())) {
-                        Files.createDirectories(targetPath.getParent());
-                    }
-                    
-                    try (InputStream is = zipFile.getInputStream(entry)) {
-                        Files.copy(is, targetPath, StandardCopyOption.REPLACE_EXISTING);
-                    }
+            for (Map.Entry<ZipEntry, Path> asset : assets.entrySet()) {
+                Path targetPath = asset.getValue();
+                if (!Files.exists(targetPath.getParent())) {
+                    Files.createDirectories(targetPath.getParent());
+                }
+                try (InputStream is = zipFile.getInputStream(asset.getKey())) {
+                    Files.copy(is, targetPath, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
             
@@ -174,6 +181,25 @@ public class PresetPackManager {
             ClientMessageLogger.chatError("gd656killicon.client.config.import.fail", e.getMessage());
             return false;
         }
+    }
+
+    private static Path checkedImportPath(Path root, String name) throws IOException {
+        String portable = name.replace('\\', '/');
+        if (portable.isBlank() || portable.startsWith("/") || portable.indexOf(':') >= 0) throw new IOException("Invalid asset path");
+        Path relative = Path.of(portable);
+        for (Path part : relative) {
+            String segment = part.toString();
+            if (segment.endsWith(".") || segment.endsWith(" ") || segment.matches("(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\\..*)?")) throw new IOException("Invalid asset path component");
+        }
+        Path target = root.resolve(relative).normalize();
+        if (relative.isAbsolute() || target.equals(root) || !target.startsWith(root)) throw new IOException("Asset path leaves preset directory");
+        if (!existingImportLocation(target).startsWith(existingImportLocation(root))) throw new IOException("Asset path follows an external directory link");
+        return target;
+    }
+
+    private static Path existingImportLocation(Path path) throws IOException {
+        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return path.toRealPath();
+        return existingImportLocation(path.getParent()).resolve(path.getFileName());
     }
     
     public static String generateRandomId() {

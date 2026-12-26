@@ -1,4 +1,5 @@
 package org.mods.gd656killicon.client.render.impl;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -297,6 +298,8 @@ public class HonorRenderer implements IHudRenderer {
         ResourceLocation texture =new ResourceLocation("gd656killicon",
                 "textures/honor/honor_" + currentDisplay.honorId + ".png");
 
+        if(org.mods.gd656killicon.client.gui.theme.BattlefieldHonorArt.render(guiGraphics,texture,configHintBoxEnabled?resolveSubtitle():null,isBest()?resolveBestSubtitle():null,centerX+shakeX,centerY+shakeY,scale,alpha))return;
+
         // 主图标: 顶点带 alpha 自绘(亚像素, 立即提交, 不依赖全局 shader color 时序, 根除击杀帧透明度失效)
         float iconScale = scale * HONOR_DISPLAY_SCALE;
         applyTextureFilter(texture);
@@ -400,7 +403,7 @@ public class HonorRenderer implements IHudRenderer {
         if (subtitle == null) {
             return; // 字幕被清空: 提示框与字幕都不显示(与加分项"空配置不显示"一致)
         }
-        float textW = mc.font.width(subtitle) * configHintBoxTextScale;
+        float textW = BattlefieldFeedbackFont.width(mc.font,subtitle) * configHintBoxTextScale;
         float iconLeft = centerX - iconW / 2f;
         float textRight = iconLeft - configHintBoxTextGap;      // 字幕右 = 主图标左 - h
         float textLeft = textRight - textW;
@@ -435,7 +438,7 @@ public class HonorRenderer implements IHudRenderer {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(textLeft, centerY, 0.0f);
                 guiGraphics.pose().scale(configHintBoxTextScale, configHintBoxTextScale, 1.0f);
-                guiGraphics.drawString(mc.font, subtitle, 0.0f, -mc.font.lineHeight / 2f, textColor, configHintBoxTextShadow);
+                BattlefieldFeedbackFont.draw(guiGraphics,mc.font, subtitle, 0.0f, -mc.font.lineHeight / 2f, textColor, configHintBoxTextShadow);
                 guiGraphics.pose().popPose();
             }
         }
@@ -466,7 +469,7 @@ public class HonorRenderer implements IHudRenderer {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        float textW = mc.font.width(text) * configHintBoxTextScale;
+        float textW = BattlefieldFeedbackFont.width(mc.font,text) * configHintBoxTextScale;
         float textH = mc.font.lineHeight * configHintBoxTextScale;
         // 下边框紧贴提示框上边框
         float bottom = hintBoxTop;
@@ -489,7 +492,7 @@ public class HonorRenderer implements IHudRenderer {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(boxLeft, textCenterY, 0.0f);
         guiGraphics.pose().scale(configHintBoxTextScale, configHintBoxTextScale, 1.0f);
-        guiGraphics.drawString(mc.font, text, 0.0f, -mc.font.lineHeight / 2f, textColor, configHintBoxTextShadow);
+        BattlefieldFeedbackFont.draw(guiGraphics,mc.font, text, 0.0f, -mc.font.lineHeight / 2f, textColor, configHintBoxTextShadow);
         guiGraphics.pose().popPose();
     }
 

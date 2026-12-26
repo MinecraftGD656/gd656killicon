@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.elements;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -143,8 +144,8 @@ public class TextInputDialog {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, 0, 500.0f);
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
         
         int dimColor = 0x88444444;
         guiGraphics.fill(0, 0, screenWidth, screenHeight, dimColor);
@@ -161,7 +162,7 @@ public class TextInputDialog {
         int containerRight = inputX + INPUT_WIDTH + GuiConstants.DEFAULT_PADDING;
         int containerBottom = buttonsY + BUTTON_HEIGHT + GuiConstants.DEFAULT_PADDING;
         
-        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, GuiConstants.COLOR_BG); 
+        guiGraphics.fill(containerLeft, containerTop, containerRight, containerBottom, BattlefieldUiTheme.palette().header()); 
         
         if (titleRenderer != null) {
             titleRenderer.setX1(inputX);
@@ -260,12 +261,12 @@ public class TextInputDialog {
     }
     
     private void renderInputText(GuiGraphics guiGraphics, int x, int y, int w, int h, boolean isValid) {
-        guiGraphics.enableScissor(x, y, x + w, y + h);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x, y, x + w, y + h);
         
-        int textWidth = minecraft.font.width(text);
+        int textWidth = BattlefieldUiTheme.textWidth(text);
         int boxInnerWidth = w - 4;         
         String textBeforeCursor = text.substring(0, cursorPosition);
-        int cursorXRel = minecraft.font.width(textBeforeCursor);
+        int cursorXRel = BattlefieldUiTheme.textWidth(textBeforeCursor);
         
         
         if (cursorXRel < displayOffset) {
@@ -282,15 +283,15 @@ public class TextInputDialog {
         int drawY = y + (h - minecraft.font.lineHeight) / 2;
 
         if (hasSelection()) {
-            int selStartRel = minecraft.font.width(text.substring(0, getSelectionStart()));
-            int selEndRel = minecraft.font.width(text.substring(0, getSelectionEnd()));
+            int selStartRel = BattlefieldUiTheme.textWidth(text.substring(0, getSelectionStart()));
+            int selEndRel = BattlefieldUiTheme.textWidth(text.substring(0, getSelectionEnd()));
             int sx = drawX + selStartRel;
             int ex = drawX + selEndRel;
-            guiGraphics.fill(sx, drawY - 1, ex, drawY + minecraft.font.lineHeight + 1, 0x66FFD700);
+            guiGraphics.fill(sx, drawY - 1, ex, drawY + minecraft.font.lineHeight + 1, ((BattlefieldUiTheme.palette().accent() & 0xffffff) | 0x66000000));
         }
         
         int textColor = isValid ? GuiConstants.COLOR_WHITE : GuiConstants.COLOR_RED;
-        guiGraphics.drawString(minecraft.font, text, drawX, drawY, textColor, true);
+        BattlefieldUiTheme.drawText(guiGraphics, text, drawX, drawY, textColor);
         
         if (System.currentTimeMillis() / 500 % 2 == 0) {
             int cx = drawX + cursorXRel;

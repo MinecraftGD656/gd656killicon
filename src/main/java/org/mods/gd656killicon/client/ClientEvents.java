@@ -17,9 +17,7 @@ public class ClientEvents {
     private static final ResourceLocation TACZ_KILL_SOUND = ResourceLocation.fromNamespaceAndPath("tacz", "kill");
 
     public static void onClientTickEnd() {
-        while (KeyBindings.OPEN_CONFIG.consumeClick()) {
-            Minecraft.getInstance().setScreen(new MainConfigScreen(Minecraft.getInstance().screen));
-        }
+        KeyBindings.handleConfigKey();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.level != null) {
             if (!wasInGame) {
@@ -38,6 +36,9 @@ public class ClientEvents {
 
     public static void onClientPlayerLogout() {
         org.mods.gd656killicon.client.render.impl.ComboSubtitleRenderer.getInstance().onPlayerLogout();
+        KillIconPacket.clearPendingTriggers();
+        org.mods.gd656killicon.client.render.HudElementManager.clearAllPreviews();
+        wasInGame = false;
     }
 
     public static void onLivingDeath(Entity deadEntity) {

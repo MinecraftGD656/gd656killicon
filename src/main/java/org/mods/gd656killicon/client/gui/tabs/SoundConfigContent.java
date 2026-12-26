@@ -163,7 +163,7 @@ public class SoundConfigContent extends ConfigTabContent {
             }
         }
 
-        guiGraphics.enableScissor(x + 1, y + 1, x + width - 1, y + height - 1);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,x + 1, y + 1, x + width - 1, y + height - 1);
         
         int centerY = y + (height + 2) / 2;
         int colorGold = GuiConstants.COLOR_GOLD;
@@ -438,7 +438,7 @@ public class SoundConfigContent extends ConfigTabContent {
         }
         
         if (minecraft != null) {
-            updateConfigRowsLayout(minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
+            updateConfigRowsLayout(org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width(), org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height());
         }
     }
 

@@ -1,5 +1,7 @@
 package org.mods.gd656killicon.client.render.impl;
 
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
+
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -235,7 +237,7 @@ public class HitInfoRenderer implements IHudRenderer {
         return this.displayDamage;
     }
 
-    private void loadConfig(JsonObject config) {
+    public void loadConfig(JsonObject config) {
         this.scale = config.has("scale") ? config.get("scale").getAsFloat() : 1.0f;
         this.configXOffset = config.has("x_offset") ? config.get("x_offset").getAsInt() : 0;
         this.configYOffset = config.has("y_offset") ? config.get("y_offset").getAsInt() : 80;
@@ -457,7 +459,7 @@ public class HitInfoRenderer implements IHudRenderer {
         Component text = buildTextComponent(font, damageStr, damageColor, normalColor);
 
         // 对齐(基于缩放后宽度): 右对齐右边缘=centerX, 居中=centerX, 左对齐左边缘=centerX
-        int textWidth = font.width(text);
+        int textWidth = BattlefieldFeedbackFont.width(font,text);
         int textX;
         if (this.alignLeft && !this.alignRight) {
             textX = Math.round(centerX);
@@ -496,11 +498,11 @@ public class HitInfoRenderer implements IHudRenderer {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(offset[0], offset[1], 0);
                 // 副本颜色完全来自配置: 递归清除主字符串各段样式色, 渲染颜色全由 drawString 传入
-                guiGraphics.drawString(font, stripColor(text), x, y, glowColor, false);
+                BattlefieldFeedbackFont.draw(guiGraphics,font, stripColor(text), x, y, glowColor, false);
                 guiGraphics.pose().popPose();
             }
         }
-        guiGraphics.drawString(font, text, x, y, color, dropShadow);
+        BattlefieldFeedbackFont.draw(guiGraphics,font, text, x, y, color, dropShadow);
     }
 
     private Component buildTextComponent(Font font, String damageStr, int damageColor, int normalColor) {

@@ -1,5 +1,7 @@
 package org.mods.gd656killicon.client.render.impl;
 
+import org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackFont;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -54,6 +56,7 @@ public class BonusListRenderer implements IHudRenderer {
     
     private float animationDuration = 0.5f;
     private float animationRefreshRate = 0.01f;
+    private boolean electronicFeedback;
     private boolean enableTextScrolling = false;
     private float textScrollingDurationMultiplier = 1.5f;
     private float textScrollingRefreshRate = 0.05f;
@@ -291,7 +294,7 @@ public class BonusListRenderer implements IHudRenderer {
     }
 
     
-    private void loadConfig(JsonObject config) {
+    public void loadConfig(JsonObject config) {
         try {
             this.animationDuration = config.has("animation_duration") ? config.get("animation_duration").getAsFloat() : 0.5f;
             this.animationRefreshRate = config.has("animation_refresh_rate") ? config.get("animation_refresh_rate").getAsFloat() : 0.01f;
@@ -309,6 +312,7 @@ public class BonusListRenderer implements IHudRenderer {
             this.enableDigitalScroll = !config.has("enable_digital_scroll") || config.get("enable_digital_scroll").getAsBoolean();
             this.enableStackMultiplier = config.has("enable_stack_multiplier") && config.get("enable_stack_multiplier").getAsBoolean();
             this.enableGlowEffect = config.has("enable_glow_effect") && config.get("enable_glow_effect").getAsBoolean();
+            this.electronicFeedback = config.has(org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.ENABLED) && config.get(org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.ENABLED).getAsBoolean();
             this.glowIntensity = config.has("glow_intensity") ? config.get("glow_intensity").getAsFloat() : 0.5f;
             this.glowSize = config.has("glow_size") ? config.get("glow_size").getAsFloat() : GLOW_OFFSET;
             this.glowColorRgb = parseHexColor(config, "glow_color", 0xFFFFFF);
@@ -511,7 +515,7 @@ public class BonusListRenderer implements IHudRenderer {
                 if (horizontal) {
                     // 向右对齐往左顶(负方向), 向左对齐往右顶(正方向);
                     // 老字幕的右(左)边缘距新字幕的左(右)边缘 = 字幕间距(lineSpacing)
-                    float itemWidth = mc.font.width(item.getDisplayComponent());
+                    float itemWidth = BattlefieldFeedbackFont.width(mc.font,item.getDisplayComponent());
                     float dir = effectiveAlignRight ? -1.0f : 1.0f;
                     item.updateX(now, dt, dir * accumulatedX);
                     accumulatedX += itemWidth + lineSpacing;
@@ -650,7 +654,8 @@ public class BonusListRenderer implements IHudRenderer {
         return baseY + this.linkedYOffset;
     }
 
-    private void drawComponentWithGlow(GuiGraphics guiGraphics, Font font, Component component, int x, int y, int alphaInt) {
+    private void drawComponentWithGlow(GuiGraphics guiGraphics, Font font, Component component, int x, int y, int alphaInt, long elapsed) {
+        if(this.electronicFeedback){BattlefieldFeedbackFont.electronic(guiGraphics,font,component,x,y,(alphaInt<<24)|(this.normalTextColor&0xffffff),elapsed);return;}
         if (this.enableGlowEffect) {
             int glowAlpha = (int)(alphaInt * this.glowIntensity * this.glowAlphaMultiplier);
             glowAlpha = Math.max((int) (TextFadeEffect.MIN_ALPHA * 255.0f), Math.min(255, glowAlpha));  // 副本最小透明度 0.1
@@ -671,12 +676,12 @@ public class BonusListRenderer implements IHudRenderer {
             for (float[] offset : offsets) {
                 poseStack.pushPose();
                 poseStack.translate(offset[0], offset[1], 0);
-                guiGraphics.drawString(font, glowComponent, x, y, glowColor, false);
+                BattlefieldFeedbackFont.draw(guiGraphics,font, glowComponent, x, y, glowColor, false);
                 poseStack.popPose();
             }
         }
         int color = (alphaInt << 24) | (this.normalTextColor & 0xFFFFFF);
-        guiGraphics.drawString(font, component, x, y, color, this.enableTextShadow);
+        BattlefieldFeedbackFont.draw(guiGraphics,font, component, x, y, color, this.enableTextShadow);
     }
 
     
@@ -952,8 +957,8 @@ public class BonusListRenderer implements IHudRenderer {
             alphaInt = Math.max(0, Math.min(255, alphaInt));
             int textColor = (alphaInt << 24) | 0xFFFFFF;
             
-            int baseTextWidth = mc.font.width(component);
-            int feedTextWidth = killFeedComponent != null ? mc.font.width(killFeedComponent) : 0;
+            int baseTextWidth = BattlefieldFeedbackFont.width(mc.font,component);
+            int feedTextWidth = killFeedComponent != null ? BattlefieldFeedbackFont.width(mc.font,killFeedComponent) : 0;
             
             long now = PreviewRenderTimeContext.currentTimeMillis();
             long elapsed = now - this.spawnTime;
@@ -1017,13 +1022,13 @@ public class BonusListRenderer implements IHudRenderer {
                     int scH = (int)(mc.font.lineHeight * totalScale);
                     
                     if (scRight > scLeft) {
-                        guiGraphics.enableScissor(Math.max(0, scLeft), Math.max(0, scY), scRight, scY + scH + 2);
+                        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.transformed(guiGraphics,(int)Math.floor(drawX+baseTextWidth*Math.max(1-entryProgress,feedProgress)),(int)Math.floor(drawY-1),(int)Math.ceil(drawX+baseTextWidth),(int)Math.ceil(drawY+mc.font.lineHeight+2));
                         guiGraphics.pose().pushPose();
                         guiGraphics.pose().translate(drawX, drawY, 0);
                         if (BonusListRenderer.this.enableTextBox) {
                             BonusTextBox.draw(guiGraphics, baseTextWidth, mc.font.lineHeight, BonusListRenderer.this.textBoxBorderWidth, BonusListRenderer.this.textBoxColorRgb, alphaInt);
                         }
-                        BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, component, 0, 0, alphaInt);
+                        BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, component, 0, 0, alphaInt, elapsed);
                         guiGraphics.pose().popPose();
                         guiGraphics.disableScissor();
                     }
@@ -1033,7 +1038,7 @@ public class BonusListRenderer implements IHudRenderer {
                     if (BonusListRenderer.this.enableTextBox) {
                         BonusTextBox.draw(guiGraphics, baseTextWidth, mc.font.lineHeight, BonusListRenderer.this.textBoxBorderWidth, BonusListRenderer.this.textBoxColorRgb, alphaInt);
                     }
-                    BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, component, 0, 0, alphaInt);
+                    BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, component, 0, 0, alphaInt, elapsed);
                     guiGraphics.pose().popPose();
                 }
             }
@@ -1054,13 +1059,13 @@ public class BonusListRenderer implements IHudRenderer {
                     int scH = (int)(mc.font.lineHeight * totalScale);
                     
                     if (scRight > scLeft) {
-                        guiGraphics.enableScissor(Math.max(0, scLeft), Math.max(0, scY), scRight, scY + scH + 2);
+                        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.transformed(guiGraphics,(int)Math.floor(drawX),(int)Math.floor(drawY-1),(int)Math.ceil(drawX+feedTextWidth*feedProgress),(int)Math.ceil(drawY+mc.font.lineHeight+2));
                         guiGraphics.pose().pushPose();
                         guiGraphics.pose().translate(drawX, drawY, 0);
                         if (BonusListRenderer.this.enableTextBox) {
                             BonusTextBox.draw(guiGraphics, feedTextWidth, mc.font.lineHeight, BonusListRenderer.this.textBoxBorderWidth, BonusListRenderer.this.textBoxColorRgb, alphaInt);
                         }
-                        BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, killFeedComponent, 0, 0, alphaInt);
+                        BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, killFeedComponent, 0, 0, alphaInt, elapsed);
                         guiGraphics.pose().popPose();
                         guiGraphics.disableScissor();
                     }
@@ -1070,7 +1075,7 @@ public class BonusListRenderer implements IHudRenderer {
                     if (BonusListRenderer.this.enableTextBox) {
                         BonusTextBox.draw(guiGraphics, feedTextWidth, mc.font.lineHeight, BonusListRenderer.this.textBoxBorderWidth, BonusListRenderer.this.textBoxColorRgb, alphaInt);
                     }
-                    BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, killFeedComponent, 0, 0, alphaInt);
+                    BonusListRenderer.this.drawComponentWithGlow(guiGraphics, mc.font, killFeedComponent, 0, 0, alphaInt, elapsed);
                     guiGraphics.pose().popPose();
                 }
             }

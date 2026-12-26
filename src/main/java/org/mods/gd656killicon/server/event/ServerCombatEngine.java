@@ -330,6 +330,7 @@ public final class ServerCombatEngine {
         boolean isVictimPlayer = victim instanceof net.minecraft.world.entity.player.Player;
         String victimName = resolveVictimDisplayName(victim);
         ServerPlayer killer = resolvePlayerAttacker(src, victim);
+        org.mods.gd656killicon.common.feed.KillFeedServer.death(victim, src, killer);
         // 炮手: 单次存活在载具非主驾驶位击杀(击杀瞬间判定, 玩家仍在载具上)
         if (killer != null && isGunnerSeat(killer)) {
             ServerCore.HONOR.onGunnerKill(killer);

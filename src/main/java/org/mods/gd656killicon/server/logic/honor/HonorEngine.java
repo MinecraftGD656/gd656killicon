@@ -1003,7 +1003,9 @@ public final class HonorEngine {
         boolean matchBest = false;
         if (conquestInstalled) {
             // 装 Conquest: 完全不读不写 playerdata 的 honor 数据, 只做本局内存统计(单次对局)
-            matchBest = org.mods.gd656killicon.server.logic.conquest.ConquestHonorAdapter.recordMatchHonor(player, def.id()) == 2;
+            int result = org.mods.gd656killicon.server.logic.conquest.ConquestHonorAdapter.recordMatchHonor(player, def.id());
+            matchBest = result == 2;
+            if (result > 0) org.mods.gd656killicon.profile.ProfileServer.recordHonor(player, def.id());
         } else {
             // 无 Conquest: 累计到玩家 PlayerData, 与全服最高缓存比较判"全服最多"
             int newCount = org.mods.gd656killicon.server.data.PlayerDataManager.get().recordHonor(player.getUUID(), def.id());

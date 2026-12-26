@@ -62,9 +62,9 @@ public class HelpTab extends ConfigTabContent {
         contentRenderers.clear();
         rowHeights.clear();
         
-        int area1Right = (minecraft.getWindow().getGuiScaledWidth() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
+        int area1Right = (org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width() - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int x1 = area1Right + GuiConstants.DEFAULT_PADDING;
-        int x2 = minecraft.getWindow().getGuiScaledWidth() - GuiConstants.DEFAULT_PADDING;
+        int x2 = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width() - GuiConstants.DEFAULT_PADDING;
         int contentWidth = x2 - x1;
 
         addCategoryHeader(0, "gd656killicon.client.gui.help.category.commands", isCommandExpanded, (btn) -> {
@@ -349,7 +349,7 @@ public class HelpTab extends ConfigTabContent {
         int x1 = area2X1;
         int x2 = area2X2;
         
-        guiGraphics.enableScissor(area2X1, area2Y1, area2X2, area2Y2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,area2X1, area2Y1, area2X2, area2Y2);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0, -scrollY, 0);
 

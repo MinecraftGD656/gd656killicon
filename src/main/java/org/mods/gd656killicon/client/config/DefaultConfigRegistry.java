@@ -39,6 +39,13 @@ public class DefaultConfigRegistry {
         OFFICIAL_PRESET_NAMES.put("00035", "Custom Preset (EN)");
         OFFICIAL_PRESET_NAMES.put("00036", "Battlefield 5 (EN)");
         OFFICIAL_PRESET_NAMES.put("00037", "Battlefield 6模式");
+        OFFICIAL_PRESET_NAMES.put("00038", "Battlefield 2042模式");
+        OFFICIAL_PRESET_NAMES.put("00039", "Battlefield 6 · 精修");
+        OFFICIAL_PRESET_NAMES.put("00040", "Battlefield 1 · 精修");
+        OFFICIAL_PRESET_NAMES.put("00041", "Battlefield 2042 · 精修");
+        OFFICIAL_PRESET_NAMES.put("00042", "Battlefield 6 · 统一HUD");
+        OFFICIAL_PRESET_NAMES.put("00043", "Battlefield 1 · 统一HUD");
+        OFFICIAL_PRESET_NAMES.put("00044", "Battlefield 2042 · 统一HUD");
         for (ValorantStyleCatalog.StyleSpec definition : ValorantStyleCatalog.getDefinitions()) {
             OFFICIAL_PRESET_NAMES.put(definition.presetId(), "VALORANT " + definition.displayName());
         }
@@ -125,6 +132,15 @@ public class DefaultConfigRegistry {
         p00037.add("kill_icon/scrolling");
         p00037.add("subtitle/hit_info");   // 命中信息仅属 BF6(00037)
         OFFICIAL_PRESET_STRUCTURE.put("00037", p00037);
+        OFFICIAL_PRESET_STRUCTURE.put("00038", new java.util.HashSet<>(p00037));
+        OFFICIAL_PRESET_STRUCTURE.put("00039", new java.util.HashSet<>(p00037));
+        OFFICIAL_PRESET_STRUCTURE.put("00040", new java.util.HashSet<>(OFFICIAL_PRESET_STRUCTURE.get("00004")));
+        OFFICIAL_PRESET_STRUCTURE.put("00041", new java.util.HashSet<>(p00037));
+        var refinedModern=new java.util.HashSet<>(p00037);refinedModern.add("kill_icon/honor");
+        var refinedClassic=new java.util.HashSet<>(p00004);refinedClassic.add("kill_icon/honor");
+        OFFICIAL_PRESET_STRUCTURE.put("00042",refinedModern);
+        OFFICIAL_PRESET_STRUCTURE.put("00043",refinedClassic);
+        OFFICIAL_PRESET_STRUCTURE.put("00044",new java.util.HashSet<>(refinedModern));
 
         for (ValorantStyleCatalog.StyleSpec definition : ValorantStyleCatalog.getDefinitions()) {
             java.util.Set<String> valorantPreset = new java.util.HashSet<>();

@@ -1,6 +1,7 @@
 package org.mods.gd656killicon.client.gui.tabs;
 
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -800,7 +801,7 @@ public class PresetConfigTab extends ConfigTabContent {
             float padding = (float)GuiConstants.DEFAULT_PADDING;
             float maxWidthFloat = Math.max(0f, area2X2 - area2X1 - 2 * padding);
             int maxWidth = (int)maxWidthFloat;
-            java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(hintText), maxWidth);
+            java.util.List<net.minecraft.util.FormattedCharSequence> lines = font.split(BattlefieldUiTheme.styled(hintText), Math.round(maxWidth * 16f / 9f));
             float totalHeight = lines.size() * font.lineHeight;
             float startY = area2Y1 + (area2Y2 - area2Y1 - totalHeight) / 2.0f;
             float centerX = (area2X1 + area2X2) / 2.0f;
@@ -809,7 +810,8 @@ public class PresetConfigTab extends ConfigTabContent {
             for (net.minecraft.util.FormattedCharSequence line : lines) {
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(centerX, currentY, 0);
-                guiGraphics.drawCenteredString(font, line, 0, 0, GuiConstants.COLOR_GRAY);
+                guiGraphics.pose().scale(9f/16f, 9f/16f, 1);
+                guiGraphics.drawCenteredString(font, line, 0, 0, BattlefieldUiTheme.palette().muted());
                 guiGraphics.pose().popPose();
                 currentY += font.lineHeight;
             }
@@ -821,7 +823,7 @@ public class PresetConfigTab extends ConfigTabContent {
         
         
         if (visibleWidth > 0) {
-            guiGraphics.enableScissor(0, top, (int)Math.ceil(visibleWidth), screenHeight);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,0, top, (int)Math.ceil(visibleWidth), screenHeight);
             
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(currentTranslation, 0, 0);
@@ -847,7 +849,7 @@ public class PresetConfigTab extends ConfigTabContent {
             renderPresetList(guiGraphics, panelMouseX, panelMouseY, partialTick, panelWidth, screenHeight, deltaTime);
 
             int buttonsScissorWidth = (int)Math.ceil(visibleWidth);
-            guiGraphics.enableScissor(0, top, buttonsScissorWidth, screenHeight);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,0, top, buttonsScissorWidth, screenHeight);
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(currentTranslation, 0, 0);
             int translatedMouseX = (int)(panelMouseX - currentTranslation);
@@ -861,7 +863,7 @@ public class PresetConfigTab extends ConfigTabContent {
         
         if (rightVisibleWidth > 0) {
             int scissorX = (int)(screenWidth - rightVisibleWidth);
-            guiGraphics.enableScissor(scissorX, top, screenWidth, screenHeight);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX, top, screenWidth, screenHeight);
             
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(currentRightTranslation, 0, 0);
@@ -950,10 +952,10 @@ public class PresetConfigTab extends ConfigTabContent {
                 
                 updateElementListScroll(deltaTime, mouseY, listHeight);
                 
-                guiGraphics.enableScissor(contentX + 1, listTop, contentX + contentWidth - 1, listBottom);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX + 1, listTop, contentX + contentWidth - 1, listBottom);
                 
                 if (availableElementRows.isEmpty()) {
-                    guiGraphics.drawCenteredString(Minecraft.getInstance().font, I18n.get("gd656killicon.client.gui.config.preset.all_elements_added"), contentX + contentWidth / 2, listTop + (listBottom - listTop) / 2 - 4, GuiConstants.COLOR_GRAY);
+                    BattlefieldUiTheme.centered(guiGraphics, I18n.get("gd656killicon.client.gui.config.preset.all_elements_added"), contentX + contentWidth / 2, listTop + (listBottom - listTop) / 2 - 4, GuiConstants.COLOR_GRAY);
                 } else {
                     guiGraphics.pose().pushPose();
                     guiGraphics.pose().translate(0, (float)-elementListScrollY, 0);
@@ -975,7 +977,7 @@ public class PresetConfigTab extends ConfigTabContent {
                 }
                 guiGraphics.disableScissor();
                 
-                guiGraphics.enableScissor(scissorX, top, screenWidth, screenHeight);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX, top, screenWidth, screenHeight);
             }
             
             int soundButtonY = bottomBoxY + bottomBoxHeight - buttonPadding - buttonHeight;
@@ -1045,7 +1047,7 @@ public class PresetConfigTab extends ConfigTabContent {
                 if (!currentElementRows.isEmpty()) {
                     updateContentScroll(deltaTime, mouseY, contentListHeight);
                     
-                    guiGraphics.enableScissor(contentX + 1, contentListTop, contentX + contentWidth - 1, contentListBottom);
+                    org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX + 1, contentListTop, contentX + contentWidth - 1, contentListBottom);
                     guiGraphics.pose().pushPose();
                     guiGraphics.pose().translate(0, (float)-contentScrollY, 0);
                     
@@ -1066,9 +1068,9 @@ public class PresetConfigTab extends ConfigTabContent {
                     guiGraphics.pose().popPose();
                     guiGraphics.disableScissor();
                     
-                    guiGraphics.enableScissor(scissorX, top, screenWidth, screenHeight);
+                    org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX, top, screenWidth, screenHeight);
                 } else {
-                    guiGraphics.drawCenteredString(Minecraft.getInstance().font, Component.translatable("gd656killicon.client.gui.config.preset.no_elements"), contentX + contentWidth / 2, middleBoxY + middleBoxHeight / 2 - 4, GuiConstants.COLOR_GRAY);
+                    BattlefieldUiTheme.centered(guiGraphics, Component.translatable("gd656killicon.client.gui.config.preset.no_elements"), contentX + contentWidth / 2, middleBoxY + middleBoxHeight / 2 - 4, GuiConstants.COLOR_GRAY);
                 }
             }
 
@@ -1296,7 +1298,7 @@ public class PresetConfigTab extends ConfigTabContent {
     }
 
     private void ensureTutorialRenderer(GuideStep step) {
-        int width = minecraft.font.width(getPlainGuideText(step.texts));
+        int width = BattlefieldUiTheme.textWidth(getPlainGuideText(step.texts));
         int height = 9;
         tutorialTextWidth = width;
         tutorialTextHeight = height;
@@ -1680,8 +1682,8 @@ public class PresetConfigTab extends ConfigTabContent {
         String rightArrow = rightPanelState == PanelState.OPEN ? ">" : "<";
         // 长按元素时箭头变灰(边栏不可打开)
         int arrowColor = isAnyElementPressed() ? GuiConstants.COLOR_GRAY : GuiConstants.COLOR_GOLD;
-        guiGraphics.drawCenteredString(minecraft.font, leftArrow, leftX, centerY - minecraft.font.lineHeight / 2, arrowColor);
-        guiGraphics.drawCenteredString(minecraft.font, rightArrow, rightX, centerY - minecraft.font.lineHeight / 2, arrowColor);
+        BattlefieldUiTheme.centered(guiGraphics, leftArrow, leftX, centerY - minecraft.font.lineHeight / 2, arrowColor);
+        BattlefieldUiTheme.centered(guiGraphics, rightArrow, rightX, centerY - minecraft.font.lineHeight / 2, arrowColor);
     }
 
     /** 是否有元素正被长按(按住变黄; 长按期间左右边栏不可打开, 箭头变灰) */
@@ -1752,10 +1754,10 @@ public class PresetConfigTab extends ConfigTabContent {
             }
         }
         
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
         int area1Right = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int panelWidth = area1Right + GuiConstants.DEFAULT_PADDING;
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
 
         if (state == PanelState.HIDDEN) {
             if (mouseX <= TRIGGER_ZONE_WIDTH) {
@@ -1975,7 +1977,7 @@ public class PresetConfigTab extends ConfigTabContent {
         if (visibleWidth <= 0) return;
 
         if (visibleWidth > 0 && endY > startY) {
-            guiGraphics.enableScissor(0, startY, visibleWidth, endY);
+            org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,0, startY, visibleWidth, endY);
             
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(currentTranslation, -scrollY, 0);
@@ -2192,7 +2194,7 @@ public class PresetConfigTab extends ConfigTabContent {
         if (textInputDialog.isVisible()) {
             return true;         }
 
-        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
+        int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
         int area1Right = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int panelWidth = area1Right + GuiConstants.DEFAULT_PADDING;
         
@@ -2205,7 +2207,7 @@ public class PresetConfigTab extends ConfigTabContent {
         if (rightPanelState == PanelState.OPEN && mouseX >= rightPanelX) {
              if (isAddElementExpanded) {
                  int bottomBoxHeight = 17 + 3 * GuiConstants.ROW_HEADER_HEIGHT + 4;
-                 int bottomBoxY = minecraft.getWindow().getGuiScaledHeight() - GuiConstants.DEFAULT_PADDING - bottomBoxHeight;
+                 int bottomBoxY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height() - GuiConstants.DEFAULT_PADDING - bottomBoxHeight;
                  
                  if (mouseY >= bottomBoxY) {
                      targetElementListScrollY -= delta * GuiConstants.SCROLL_AMOUNT;
@@ -2279,8 +2281,8 @@ public class PresetConfigTab extends ConfigTabContent {
         }
 
         for (ElementPreview preview : previewElements.values()) {
-            int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-            int screenHeight = minecraft.getWindow().getGuiScaledHeight();
+            int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+            int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
             if (preview.mouseDragged(mouseX, mouseY, button, dragX, dragY, screenWidth, screenHeight)) {
                 return true;
             }

@@ -1,0 +1,434 @@
+{
+  "countdown.bf1.tick": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/countdown_tick",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf1.final": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/countdown_tick",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf1.zero": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/countdown_zero",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf2042.tick": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_tick",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf2042.final": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_final",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf2042.zero": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_zero",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf6.tick": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_tick",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf6.final": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_final",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "countdown.bf6.zero": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/countdown_zero",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.ui_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.ui_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.ui_back": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/back",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.ui_denied": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/denied",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.support_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.support_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/support_confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.deploy_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.deploy_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/deploy",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf1.match_found": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf1/match_found",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.ui_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.ui_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.ui_back": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/back",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.ui_denied": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/denied",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.support_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/support_select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.support_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/support_confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.deploy_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.deploy_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/deploy",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf2042.match_found": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/match_found",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.ui_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.ui_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.ui_back": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf6/squad_mate_removed",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.ui_denied": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf6/squad_mate_removed",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.support_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/support_select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.support_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/support_confirm",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.deploy_select": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/select",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.deploy_confirm": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/deploy",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "battlefield_audio.bf6.match_found": {
+    "replace": true,
+    "sounds": [
+      {
+        "name": "gd656killicon:original_ui/bf2042/match_found",
+        "volume": 1,
+        "pitch": 1,
+        "stream": false,
+        "preload": true
+      }
+    ]
+  }
+}

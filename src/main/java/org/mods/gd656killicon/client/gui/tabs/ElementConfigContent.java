@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import org.mods.gd656killicon.client.gui.theme.BattlefieldUiTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -343,15 +344,15 @@ public class ElementConfigContent extends ConfigTabContent {
         row.addColumn(" " + label, -1, GuiConstants.COLOR_GOLD, true, false, (button) -> {
             generalFolderExpanded.put(categoryId, !generalFolderExpanded.getOrDefault(categoryId, false));
             refreshVisibleRows();
-            int sw = minecraft.getWindow().getGuiScaledWidth();
-            int sh = minecraft.getWindow().getGuiScaledHeight();
+            int sw = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+            int sh = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
             updateConfigRowsLayout(sw, sh);
         });
         row.addColumn(arrow, 20, GuiConstants.COLOR_GOLD, true, true, (button) -> {
             generalFolderExpanded.put(categoryId, !generalFolderExpanded.getOrDefault(categoryId, false));
             refreshVisibleRows();
-            int sw = minecraft.getWindow().getGuiScaledWidth();
-            int sh = minecraft.getWindow().getGuiScaledHeight();
+            int sw = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
+            int sh = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
             updateConfigRowsLayout(sw, sh);
         });
         return row;
@@ -643,7 +644,7 @@ public class ElementConfigContent extends ConfigTabContent {
                 int contentWidth = screenWidth - contentX - GuiConstants.DEFAULT_PADDING;
                 int contentHeight = screenHeight - contentY - GuiConstants.DEFAULT_PADDING;
 
-                guiGraphics.enableScissor(contentX, contentY, contentX + contentWidth, contentY + contentHeight);
+                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,contentX, contentY, contentX + contentWidth, contentY + contentHeight);
                 guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, -scrollY, 0);
 
@@ -662,13 +663,13 @@ public class ElementConfigContent extends ConfigTabContent {
         }
 
         Component noContent = Component.translatable("gd656killicon.client.gui.config.no_content");
-        int textWidth = minecraft.font.width(noContent);
+        int textWidth = BattlefieldUiTheme.textWidth(noContent);
 
         int area1Right = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int contentX = area1Right + GuiConstants.DEFAULT_PADDING + (screenWidth - area1Right - 2 * GuiConstants.DEFAULT_PADDING - textWidth) / 2;
         int contentY = GuiConstants.HEADER_HEIGHT + GuiConstants.GOLD_BAR_HEIGHT + GuiConstants.DEFAULT_PADDING + getContentTopOffset() + (screenHeight - (GuiConstants.HEADER_HEIGHT + GuiConstants.GOLD_BAR_HEIGHT + GuiConstants.DEFAULT_PADDING + getContentTopOffset()) - 9) / 2;
 
-        guiGraphics.drawString(minecraft.font, noContent, contentX, contentY, GuiConstants.COLOR_GRAY, true);
+        BattlefieldUiTheme.drawText(guiGraphics, noContent, contentX, contentY, GuiConstants.COLOR_GRAY);
     }
 
     @Override
@@ -732,7 +733,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> scrollingPreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -780,7 +781,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> comboPreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -817,7 +818,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> valorantPreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -876,7 +877,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> cardPreviewRenderer.renderPreviewAt(guiGraphics, partialTick, originX, originY, config));
@@ -924,7 +925,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> cardBarPreviewRenderer.renderPreviewAt(guiGraphics, partialTick, originX, originY, config));
@@ -974,7 +975,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> battlefield1PreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -1001,7 +1002,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> subtitlePreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -1027,7 +1028,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         
@@ -1055,7 +1056,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> scorePreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -1091,7 +1092,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> bonusListPreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -1125,7 +1126,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         // 荣誉图标在代码中缩小到预览区域适配尺寸(110x61 的 0.8 倍)
@@ -1153,7 +1154,7 @@ public class ElementConfigContent extends ConfigTabContent {
         int scissorY1 = gridWidget.getY();
         int scissorX2 = scissorX1 + gridWidget.getWidth();
         int scissorY2 = scissorY1 + gridWidget.getHeight();
-        guiGraphics.enableScissor(scissorX1, scissorY1, scissorX2, scissorY2);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX1, scissorY1, scissorX2, scissorY2);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         renderPreviewWithRotation(guiGraphics, partialTick, originX, originY, () -> hitInfoPreviewRenderer.renderAt(guiGraphics, partialTick, originX, originY));
@@ -1831,7 +1832,7 @@ public class ElementConfigContent extends ConfigTabContent {
 
     public boolean isMouseInSecondaryTabArea(double mouseX, double mouseY) {
         if (!isKillIconElement()) return false;
-        updateSecondaryTabLayout(minecraft.getWindow().getGuiScaledWidth());
+        updateSecondaryTabLayout(org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width());
         return mouseX >= secondaryAreaX1 && mouseX <= secondaryAreaX2 && mouseY >= secondaryAreaTop && mouseY <= secondaryAreaBottom;
     }
 
@@ -1861,7 +1862,7 @@ public class ElementConfigContent extends ConfigTabContent {
 
         int currentX = 0;
         for (SecondaryTab tab : secondaryTabs) {
-            tab.width = minecraft.font.width(tab.label) + 10;
+            tab.width = BattlefieldUiTheme.textWidth(tab.label) + 10;
             tab.x = currentX;
             tab.height = getSecondaryTabHeight();
             currentX += tab.width + GuiConstants.TAB_SPACING;
@@ -1929,7 +1930,7 @@ public class ElementConfigContent extends ConfigTabContent {
         boolean inArea = mouseX >= secondaryAreaX1 && mouseX <= secondaryAreaX2 && mouseY >= secondaryAreaTop && mouseY <= secondaryAreaBottom;
         int borderColor = getRegionBorderColor();
 
-        guiGraphics.enableScissor(secondaryAreaX1, secondaryAreaTop, secondaryAreaX2, secondaryAreaBottom);
+        org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,secondaryAreaX1, secondaryAreaTop, secondaryAreaX2, secondaryAreaBottom);
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate((float)(secondaryAreaX1 - secondaryScrollX), 0, 0);
 
@@ -1949,9 +1950,9 @@ public class ElementConfigContent extends ConfigTabContent {
             if (isModified) {
                 baseColor = isSelected ? GuiConstants.COLOR_GOLD : (hovered ? GuiConstants.COLOR_DARK_GOLD_ORANGE : GuiConstants.COLOR_GOLD_ORANGE);
             }
-            int textX = tab.x + (tab.width - minecraft.font.width(tab.label)) / 2;
+            int textX = tab.x + (tab.width - BattlefieldUiTheme.textWidth(tab.label)) / 2;
             int textY = secondaryAreaTop + (getSecondaryTabHeight() - 9) / 2;
-            guiGraphics.drawString(minecraft.font, tab.label, textX, textY, baseColor, true);
+            BattlefieldUiTheme.drawText(guiGraphics, tab.label, textX, textY, baseColor);
 
             if (isSelected) {
                 int borderY = secondaryAreaTop;
@@ -2001,7 +2002,7 @@ public class ElementConfigContent extends ConfigTabContent {
     private boolean handleSecondaryTabClick(double mouseX, double mouseY, int button) {
         if (!isKillIconElement()) return false;
         if (button != 0 && button != 1) return false;
-        updateSecondaryTabLayout(minecraft.getWindow().getGuiScaledWidth());
+        updateSecondaryTabLayout(org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width());
         if (mouseX < secondaryAreaX1 || mouseX > secondaryAreaX2 || mouseY < secondaryAreaTop || mouseY > secondaryAreaBottom) return false;
 
         int localMouseX = (int)(mouseX - secondaryAreaX1 + secondaryScrollX);
@@ -2141,7 +2142,7 @@ public class ElementConfigContent extends ConfigTabContent {
 
     private boolean handleSecondaryTabDrag(double mouseX, double mouseY, double dragX) {
         if (!isKillIconElement()) return false;
-        updateSecondaryTabLayout(minecraft.getWindow().getGuiScaledWidth());
+        updateSecondaryTabLayout(org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width());
         if (secondaryDragging) {
             secondaryTargetScrollX -= dragX;
             secondaryScrollX = secondaryTargetScrollX;
@@ -2160,7 +2161,7 @@ public class ElementConfigContent extends ConfigTabContent {
 
     private boolean handleSecondaryTabScroll(double mouseX, double mouseY, double delta) {
         if (!isKillIconElement()) return false;
-        updateSecondaryTabLayout(minecraft.getWindow().getGuiScaledWidth());
+        updateSecondaryTabLayout(org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width());
         if (mouseX >= secondaryAreaX1 && mouseX <= secondaryAreaX2 && mouseY <= secondaryAreaTop + GuiConstants.HEADER_SCROLL_ZONE) {
             secondaryTargetScrollX -= delta * GuiConstants.SCROLL_AMOUNT;
             clampSecondaryScroll();

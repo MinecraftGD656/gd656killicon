@@ -28,6 +28,8 @@ public class ElementConfigManager {
     private static final int FORMAT_VERSION = 1;
 
     private static final Map<String, ElementPreset> PRESETS = new HashMap<>();
+    /** Only files successfully loaded or explicitly saved belong to rename/delete cleanup. */
+    private static final Set<String> MANAGED_PRESET_IDS = new HashSet<>();
     
 
     private static Map<String, ElementPreset> TEMP_PRESETS = null;
@@ -189,6 +191,7 @@ public class ElementConfigManager {
         ensureOfficialPresetFiles();
 
         PRESETS.clear();
+        MANAGED_PRESET_IDS.clear();
         File[] files = PRESETS_DIR.listFiles((dir, name) -> name.endsWith(".json"));
         if (files == null || files.length == 0) {
             createDefaultConfig();
@@ -200,6 +203,7 @@ public class ElementConfigManager {
             try {
                 JsonObject presetJson = GSON.fromJson(org.mods.gd656killicon.client.util.ConfigFileUtil.readText(file), JsonObject.class);
                 PRESETS.put(presetId, parsePresetJson(presetJson, presetId));
+                MANAGED_PRESET_IDS.add(presetId);
             } catch (com.google.gson.JsonSyntaxException e) {
                 ClientMessageLogger.error("gd656killicon.client.config.element.load_fail_json");
                 ClientMessageLogger.chatWarn("gd656killicon.client.config.element.preset_skipped", presetId, e.getMessage());
@@ -231,6 +235,16 @@ public class ElementConfigManager {
             ClientConfigManager.setBonusFormatMigrated(BonusFormatMigrator.TARGET_VERSION);
         }
 
+        // Migrate this one official ribbon record before filling defaults; save only its preset.
+        ElementPreset classic=PRESETS.get("00043");
+        if(classic!=null&&org.mods.gd656killicon.client.gui.theme.BattlefieldHonorPlacement.migrate("00043",classic.getConfig("kill_icon/honor")))
+            writePresetFile(new File(PRESETS_DIR,"00043.json"),classic);
+        ElementPreset modern=PRESETS.get("00044");
+        if(modern!=null){
+            boolean feedbackAdded=org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.migrate(modern.getConfig("subtitle/kill_feed"));
+            feedbackAdded|=org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.migrate(modern.getConfig("subtitle/bonus_list"));
+            if(feedbackAdded)writePresetFile(new File(PRESETS_DIR,"00044.json"),modern);
+        }
         boolean normalized = normalizePresets();
         if (normalized || restored) {
             saveConfig();
@@ -710,14 +724,15 @@ public class ElementConfigManager {
     public static void saveConfig() {
         for (Map.Entry<String, ElementPreset> entry : PRESETS.entrySet()) {
             writePresetFile(new File(PRESETS_DIR, entry.getKey() + ".json"), entry.getValue());
+            MANAGED_PRESET_IDS.add(entry.getKey());
         }
         // 清理孤儿文件: presets/ 下不在 PRESETS 中的预设文件(处理 rename/delete)
         File[] files = PRESETS_DIR.listFiles((dir, name) -> name.endsWith(".json"));
         if (files != null) {
             for (File file : files) {
                 String id = file.getName().substring(0, file.getName().length() - 5);
-                if (!PRESETS.containsKey(id)) {
-                    file.delete();
+                if (!PRESETS.containsKey(id) && MANAGED_PRESET_IDS.contains(id)) {
+                    if (file.delete()) MANAGED_PRESET_IDS.remove(id);
                 }
             }
         }
@@ -800,6 +815,8 @@ public class ElementConfigManager {
         if (config == null) return Collections.emptySet();
         Set<String> keys = new HashSet<>(config.keySet());
         keys.addAll(org.mods.gd656killicon.common.config.ElementConfigRegistry.getKeys(elementId));
+        keys.remove(org.mods.gd656killicon.client.gui.theme.BattlefieldHonorPlacement.REVISION_KEY);
+        keys.remove(org.mods.gd656killicon.client.gui.theme.BattlefieldFeedbackEffects.ENABLED);
         return keys;
     }
     

@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -37,6 +39,10 @@ public class PlayerDataManager {
     private final Map<String, Integer> globalBestByHonor = new ConcurrentHashMap<>();
     private final Set<UUID> dirtyPlayers;
     private final Set<UUID> pendingRemovalPlayers;
+    private final Object persistenceLock = new Object();
+    /** Guarded by this; disk writes hold persistenceLock and use immutable JSON snapshots. */
+    private final Map<UUID, Long> revisions = new java.util.HashMap<>();
+    private long nextRevision;
     private Path playerdataDir;
     private ScheduledExecutorService autoSaveExecutor;
     private boolean initialized = false;
@@ -92,6 +98,7 @@ public class PlayerDataManager {
         playerDataCache.clear();
         dirtyPlayers.clear();
         pendingRemovalPlayers.clear();
+        revisions.clear();
         initialized = false;
     }
 
@@ -153,7 +160,7 @@ public class PlayerDataManager {
             if (hasTrackedStats(playerData)) {
                 savePlayerData(uuid);
             } else {
-                removePlayerData(uuid);
+                removePlayerData(uuid, true);
             }
         });
     }
@@ -170,27 +177,43 @@ public class PlayerDataManager {
 
         Set<UUID> removalSnapshot = new HashSet<>(pendingRemovalPlayers);
         for (UUID uuid : removalSnapshot) {
-            removePlayerData(uuid);
+            removePlayerData(uuid, true);
         }
     }
 
     private void savePlayerData(UUID uuid) {
-        PlayerData playerData = playerDataCache.get(uuid);
-        if (playerData == null) {
-            dirtyPlayers.remove(uuid);
-            pendingRemovalPlayers.remove(uuid);
-            return;
-        }
-
-        Path file = getPlayerDataFile(uuid);
-        try {
-            Files.createDirectories(file.getParent());
-            String json = playerData.toJson();
-            Files.writeString(file, json, StandardCharsets.UTF_8);
-            dirtyPlayers.remove(uuid);
-            pendingRemovalPlayers.remove(uuid);
-        } catch (IOException e) {
-            ServerLog.error("Failed to save player data for %s", uuid.toString());
+        synchronized (persistenceLock) {
+            final String json;
+            final long revision;
+            synchronized (this) {
+                PlayerData data = playerDataCache.get(uuid);
+                if (data == null) {
+                    dirtyPlayers.remove(uuid);
+                    return;
+                }
+                json = data.toJson();
+                revision = revisions.getOrDefault(uuid, 0L);
+            }
+            Path file = getPlayerDataFile(uuid);
+            Path staging = file.resolveSibling(file.getFileName() + ".tmp");
+            try {
+                Files.createDirectories(file.getParent());
+                Files.writeString(staging, json, StandardCharsets.UTF_8);
+                try {
+                    Files.move(staging, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException unsupported) {
+                    Files.move(staging, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+                synchronized (this) {
+                    if (revisions.getOrDefault(uuid, 0L) == revision) {
+                        dirtyPlayers.remove(uuid);
+                        pendingRemovalPlayers.remove(uuid);
+                    }
+                }
+            } catch (IOException e) {
+                dirtyPlayers.add(uuid);
+                ServerLog.error("Failed to save player data for %s: %s", uuid.toString(), e.getMessage());
+            }
         }
     }
 
@@ -448,8 +471,11 @@ public class PlayerDataManager {
     }
 
     public void updateLastLoginName(UUID uuid, String name) {
-        PlayerData playerData = getPlayerData(uuid);
-        playerData.setLastLoginName(name);
+        synchronized (this) {
+            getPlayerData(uuid).setLastLoginName(name);
+            revisions.put(uuid, ++nextRevision);
+            dirtyPlayers.add(uuid);
+        }
         savePlayerData(uuid);
     }
 
@@ -472,21 +498,37 @@ public class PlayerDataManager {
     }
 
     public void removePlayerData(UUID uuid) {
-        dirtyPlayers.remove(uuid);
-        pendingRemovalPlayers.remove(uuid);
-        playerDataCache.remove(uuid);
-        Path file = getPlayerDataFile(uuid);
-        try {
-            Files.deleteIfExists(file);
-        } catch (IOException e) {
-            ServerLog.error("Failed to delete player data file for %s", uuid.toString());
+        removePlayerData(uuid, false);
+    }
+
+    private void removePlayerData(UUID uuid, boolean onlyIfEmpty) {
+        synchronized (persistenceLock) {
+            synchronized (this) {
+                PlayerData data = playerDataCache.get(uuid);
+                if (onlyIfEmpty && data != null && hasTrackedStats(data)) {
+                    return;
+                }
+                try {
+                    Files.deleteIfExists(getPlayerDataFile(uuid));
+                    dirtyPlayers.remove(uuid);
+                    pendingRemovalPlayers.remove(uuid);
+                    playerDataCache.remove(uuid);
+                    revisions.remove(uuid);
+                } catch (IOException e) {
+                    pendingRemovalPlayers.add(uuid);
+                    ServerLog.error("Failed to delete player data file for %s: %s", uuid.toString(), e.getMessage());
+                }
+            }
         }
     }
 
     public void clearAllPlayerData() {
+        synchronized (persistenceLock) {
+        synchronized (this) {
         playerDataCache.clear();
         dirtyPlayers.clear();
         pendingRemovalPlayers.clear();
+        revisions.clear();
         if (Files.exists(playerdataDir)) {
             try (Stream<Path> paths = Files.walk(playerdataDir, 1)) {
                 paths.filter(Files::isRegularFile)
@@ -501,6 +543,8 @@ public class PlayerDataManager {
             } catch (IOException e) {
                 ServerLog.error("Failed to clear player data: %s", e.getMessage());
             }
+        }
+        }
         }
     }
 
@@ -520,9 +564,10 @@ public class PlayerDataManager {
         savePlayerData(uuid);
     }
 
-    private void mutateTrackedStats(UUID uuid, Consumer<PlayerData> mutation) {
+    private synchronized void mutateTrackedStats(UUID uuid, Consumer<PlayerData> mutation) {
         PlayerData playerData = getPlayerData(uuid);
         mutation.accept(playerData);
+        revisions.put(uuid, ++nextRevision);
         if (hasTrackedStats(playerData)) {
             dirtyPlayers.add(uuid);
             pendingRemovalPlayers.remove(uuid);

@@ -124,6 +124,8 @@ repositories {
 
 // 依赖项配置
 dependencies {
+    // Xaero 小地图联动（HUD 布局/倾斜/据点标记）：工程自带的本地编译依赖
+    compileOnly files("libs/xaerominimap-0.0.3.jar")
     // Minecraft Forge依赖，从gradle.properties读取版本
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
