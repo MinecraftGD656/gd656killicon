@@ -77,7 +77,8 @@ public final class KillFeedServer {
         for(var iterator=pending.iterator();iterator.hasNext();){
             var death=iterator.next();if(tick<=death.tick())continue;iterator.remove();
             KillFeedEvent value=death.event();var gun=guns.find(new FatalHitEvidence.Hit(value.victimId(),death.victim().getId(),value.attackerId(),death.projectile(),death.tick()));
-            if(gun!=null)value=new KillFeedEvent(value.eventId(),value.scope(),value.attackerId(),value.attackerName(),value.victimId(),value.victimName(),"tacz:"+gun.id(),"",KillFeedRules.weaponKind(value.kind(),gun.headshot()),0,0);
+            if(gun!=null){value=new KillFeedEvent(value.eventId(),value.scope(),value.attackerId(),value.attackerName(),value.victimId(),value.victimName(),"tacz:"+gun.id(),"",KillFeedRules.weaponKind(value.kind(),gun.headshot()),0,0);recordWeapon(death,gun.id());}
+            else recordWeapon(death,taczWeaponId(value.weaponId()));
             try {
                 ServerPlayer victim=server.getPlayerList().getPlayer(value.victimId());
                 if(victim!=null&&KillFeedRules.visibleTo(death.room(),death.dimension(),ConquestFeedScope.room(victim),victim.level().dimension().location().toString())){
@@ -92,7 +93,26 @@ public final class KillFeedServer {
         }
         guns.prune(tick);if(tick%200==0)deaths.prune(tick);
     }
+    /**
+     * 武器生涯计数：复用击杀提示已有的枪弹归因，而不是 TACZ 的 EntityKillByGunEvent。
+     * 房间开启倒地时致命枪击会先转入倒地（血量被抬回），TACZ 那边 onHitEntity 的 isDeadOrDying 判定不成立，
+     * 击杀事件根本不会发出；受击证据（EntityHurtByGunEvent）与倒地时 cancelledDeath 的入队不受影响。
+     */
+    private static void recordWeapon(Pending death,String gunId){
+        ServerPlayer killer=death.attacker(),victim=death.victim();
+        if(killer==null||victim==null||gunId==null||gunId.isBlank())return;
+        if(killer.getUUID().equals(victim.getUUID())||killer.isAlliedTo(victim))return;
+        if(org.mods.gd656killicon.server.logic.conquest.ConquestRuntimeStatsAdapter.shouldBlockGlobalStatDelta(killer))return;
+        org.mods.gd656killicon.profile.ProfileServer.recordWeapon(killer,gunId);
+    }
     private static String limit(String value,int max){return value.length()<=max?value:value.substring(0,max);}
+    /**
+     * TACZ 爆炸击杀（榴弹/火箭等）不会产生 EntityHurtByGunEvent，FatalHitEvidence 里没有记录，
+     * 但爆炸伤害的直接实体仍是那颗子弹：入队时 TaczFeedEvidence.projectileGun 已把枪械写成 {@code tacz:<gunId>}。
+     */
+    private static String taczWeaponId(String weaponId){
+        return weaponId!=null&&weaponId.startsWith("tacz:")?weaponId.substring(5):null;
+    }
     private static void reportScopeError(Exception e){if(!scopeErrorReported){scopeErrorReported=true;LogUtils.getLogger().error("Cannot resolve room for player kill feed",e);}}
     @SubscribeEvent public static void stopped(ServerStoppedEvent event){pending.clear();guns.clear();deaths.clear();scopeErrorReported=false;}
 }

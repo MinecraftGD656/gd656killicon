@@ -84,13 +84,6 @@ public class TaczEventHandler implements ITaczHandler {
         if (victim == null) return;
         UUID victimId = victim.getUUID();
 
-        if (victim instanceof ServerPlayer victimPlayer
-                && event.getAttacker() instanceof ServerPlayer player
-                && !player.getUUID().equals(victimPlayer.getUUID()) && !player.isAlliedTo(victimPlayer)
-                && !org.mods.gd656killicon.server.logic.conquest.ConquestRuntimeStatsAdapter.shouldBlockGlobalStatDelta(player)) {
-            org.mods.gd656killicon.profile.ProfileServer.recordWeapon(player, event.getGunId().toString());
-        }
-
         markCombatFlag(gunKillVictims, victimId);
 
         if (event.isHeadShot() && event.getAttacker() != null) {

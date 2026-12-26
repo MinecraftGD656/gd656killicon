@@ -16,7 +16,9 @@ final class ProfileMedia {
     static String weaponName(String id){return TACZ?Guns.name(id):id;}
     static void weapon(GuiGraphics g,String id,Rect r){if(TACZ){var image=Guns.image(id);if(image!=null)draw(g,image,r,3);}}
     static String honorName(String id){var def=HonorRegistry.get(id);return def==null?id:Component.translatable(def.displayNameKey()).getString();}
-    static void honor(GuiGraphics g,String id,Rect r){var def=HonorRegistry.get(id);if(def!=null)draw(g,ResourceLocation.fromNamespaceAndPath("gd656killicon","textures/honor/"+def.textureKey()+".png"),r,1);}
+    /** 荣誉图标是 110×61 的斜切徽章条：按真实宽高比绘制，否则会被压成正方形（看起来横向压缩）。 */
+    private static final float HONOR_RATIO=110f/61f;
+    static void honor(GuiGraphics g,String id,Rect r){var def=HonorRegistry.get(id);if(def!=null)draw(g,ResourceLocation.fromNamespaceAndPath("gd656killicon","textures/honor/"+def.textureKey()+".png"),r,HONOR_RATIO);}
     private static void draw(GuiGraphics g,ResourceLocation texture,Rect r,float ratio){
         float w=Math.min(r.w(),r.h()*ratio),h=w/ratio;g.flush();Minecraft.getInstance().getTextureManager().getTexture(texture).setFilter(true,false);RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.setShaderColor(1,1,1,1);
         g.blit(texture,Math.round(r.x()+(r.w()-w)/2),Math.round(r.y()+(r.h()-h)/2),Math.round(w),Math.round(h),0,0,1,1,1,1);g.flush();
