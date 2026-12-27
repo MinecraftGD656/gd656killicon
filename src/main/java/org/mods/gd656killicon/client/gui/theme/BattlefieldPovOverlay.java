@@ -229,7 +229,18 @@ public final class BattlefieldPovOverlay {
         public void glowText(String value,Face face,float size,float x,float y,int color,Align align){if(precise)BattlefieldTextRenderer.glowPrecise(g,theme,face,size,value,x,y,color,align);else BattlefieldTextRenderer.glow(g,theme,face,size,value,x,y,color,align);}
         public void veil(Rect r,int tint,float feather){BattlefieldHudMaterial.feathered(g,r,tint,feather);}
         public void material(Rect r,int tint){if((tint>>>24)==0)return;BattlefieldHudMaterial.draw(g,r,tint);sprite("material_"+theme.name().toLowerCase(java.util.Locale.ROOT),r,(Math.min(37,tint>>>24)<<24)|0xffffff);}
-        public void item(int slot,Rect r,int tint){if(Minecraft.getInstance().player!=null)itemStack(Minecraft.getInstance().player.getInventory().getItem(slot),r,tint);}
+        public void item(int slot,Rect r,int tint){
+            var player=Minecraft.getInstance().player;if(player==null)return;
+            var stack=player.getInventory().getItem(slot);
+            itemStack(stack,r,tint);
+            if(stack.isEmpty())return;
+            // 原版物品冷却遮罩（GuiGraphics.renderItemDecorations）：0x7FFFFFFF 半透明白，高度按剩余比例从下往上收缩至消失。
+            float cooldown=player.getCooldowns().getCooldownPercent(stack.getItem(),Minecraft.getInstance().getFrameTime());
+            if(cooldown<=0f)return;
+            int x=Math.round(r.x()),y=Math.round(r.y()),w=Math.round(r.w()),h=Math.round(r.h());
+            int top=y+(int)Math.floor(h*(1f-cooldown)),bottom=top+(int)Math.ceil(h*cooldown);
+            if(bottom>top)g.fill(x,top,x+w,bottom,0x7FFFFFFF);
+        }
         public void itemStack(ItemStack stack,Rect r,int tint){
             if(stack.isEmpty())return;
             var side=TACZ?TaczHudAccess.sideView(stack):null;
