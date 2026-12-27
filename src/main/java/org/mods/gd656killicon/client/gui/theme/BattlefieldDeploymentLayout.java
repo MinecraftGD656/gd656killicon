@@ -163,7 +163,7 @@ public final class BattlefieldDeploymentLayout {
         if(!names)x+=(cell-(t==Theme.BF1?22:32))/2;
         for(int i=0;i<points.size();i++) {
             Objective o=points.get(i);boolean friend=o.owner()==(d.match.leftIsCampB()?Camp.B:Camp.A);
-            int col=o.owner()==Camp.NEUTRAL?0xffc9d0cf:friend?ally(t):enemy(t);
+            int col=progressColor(o,d.match,ally(t),enemy(t));
             float size=names?33:t==Theme.BF1?22:32;
             String state=o.owner()==Camp.NEUTRAL?"neutral":friend?"friendly":"enemy";
             if(names){

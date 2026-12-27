@@ -125,15 +125,6 @@ public final class BattlefieldMatchHudLayout {
         }
     }
 
-    public static int color(BattlefieldScoreboardLayout.Objective o, BattlefieldScoreboardLayout.Match m, BattlefieldScoreboardLayout.Theme theme) {
-        BattlefieldScoreboardLayout.Camp self;
-        BattlefieldScoreboardLayout.Camp camp = self = m.leftIsCampB() ? BattlefieldScoreboardLayout.Camp.B : BattlefieldScoreboardLayout.Camp.A;
-        if (o.owner() == BattlefieldScoreboardLayout.Camp.A || o.owner() == BattlefieldScoreboardLayout.Camp.B) {
-            return o.owner() == self ? BattlefieldPovLayout.ally(theme) : (theme == BattlefieldScoreboardLayout.Theme.BF6 ? -29320 : BattlefieldPovLayout.enemy(theme));
-        }
-        return theme == BattlefieldScoreboardLayout.Theme.BF6 ? -2003064656 : -3814194;
-    }
-
     public static void badge(BattlefieldPovLayout.Canvas c, BattlefieldScoreboardLayout.Theme theme, BattlefieldScoreboardLayout.Objective o, BattlefieldScoreboardLayout.Match m, float x, float y, float radius) {
         BattlefieldScoreboardLayout.Camp self = m.leftIsCampB() ? BattlefieldScoreboardLayout.Camp.B : BattlefieldScoreboardLayout.Camp.A;
         float amount = Math.max(0.0f, Math.min(1.0f, o.fraction()));
@@ -144,17 +135,11 @@ public final class BattlefieldMatchHudLayout {
         BattlefieldObjectiveIcon.render(c, shape, x, y, radius * 2.0f, o.code(), amount, BattlefieldMatchHudLayout.pushColor(o, m, theme), 1.0f);
     }
 
-    /**
-     * 进度条/据点图标颜色，永不给灰色：中立（progress 正好 50）与未知推动方时按“谁在推”兜底，
-     * 趋向敌军 → 红（enemy），趋向我军 → 蓝（ally）。
-     */
+    /** 据点进度条/图标颜色：交给 {@link BattlefieldScoreboardLayout#progressColor} 按 progress 连续渐变（50 中性灰，0/100 端为我军色/敌军色）。 */
     public static int pushColor(BattlefieldScoreboardLayout.Objective o, BattlefieldScoreboardLayout.Match m, BattlefieldScoreboardLayout.Theme theme) {
-        BattlefieldScoreboardLayout.Camp self = m.leftIsCampB() ? BattlefieldScoreboardLayout.Camp.B : BattlefieldScoreboardLayout.Camp.A;
-        BattlefieldScoreboardLayout.Camp pusher = o.pushCamp();
-        if (pusher == null) {
-            return BattlefieldPovLayout.ally(theme);
-        }
-        return pusher == self ? BattlefieldPovLayout.ally(theme) : (theme == BattlefieldScoreboardLayout.Theme.BF6 ? -29320 : BattlefieldPovLayout.enemy(theme));
+        return BattlefieldScoreboardLayout.progressColor(o, m,
+            BattlefieldPovLayout.ally(theme),
+            theme == BattlefieldScoreboardLayout.Theme.BF6 ? -29320 : BattlefieldPovLayout.enemy(theme));
     }
 
     static {

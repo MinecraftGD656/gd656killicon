@@ -125,11 +125,6 @@ public final class BattlefieldPovLayout {
         float inverted=1-focusReveal;return 1-inverted*inverted*inverted;
     }
     private static int withAlpha(int color,float alpha){return Math.round((color>>>24)*Math.max(0,Math.min(1,alpha)))<<24|color&0xffffff;}
-    private static int objectiveColor(Objective o,Match m,Theme t){
-        if(o.owner()==Camp.A)return m.leftIsCampB()?enemy(t):ally(t);
-        if(o.owner()==Camp.B)return m.leftIsCampB()?ally(t):enemy(t);
-        return 0xffc2cac8;
-    }
     public static void marker(Canvas c,Theme t,float x,float y,float radius,String code,int color,boolean friendly,float progress) {
         marker(c,t,x,y,radius,code,color,friendly,progress,false);
     }

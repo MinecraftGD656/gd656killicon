@@ -29,7 +29,7 @@ public final class BattlefieldMinimapLayout {
             Objective state=match.objectives().stream().filter(o->o.code().equals(anchor.code())).findFirst().orElse(null);
             if(state==null)continue;
             boolean friendly=state.owner()==(match.leftIsCampB()?Camp.B:Camp.A);
-            int color=state.owner()==Camp.NEUTRAL||state.owner()==Camp.UNKNOWN?0xffd0d7d2:friendly?ally(theme):enemy(theme);
+            int color=progressColor(state,match,ally(theme),enemy(theme));
             var p=project(map,theme==Theme.BF1,anchor.x()-playerX,anchor.z()-playerZ,pixelsPerBlock,yaw,northLocked,inset);
             result.add(new Marker(anchor.code(),p.x(),p.y(),p.edge(),color,friendly,state.bothPresent()));
         }

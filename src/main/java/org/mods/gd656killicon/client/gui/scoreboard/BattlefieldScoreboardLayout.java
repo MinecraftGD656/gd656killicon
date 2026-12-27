@@ -41,21 +41,6 @@ public final class BattlefieldScoreboardLayout {
             return kind==ProgressKind.CAPTURE_AXIS?(self==Camp.B?progress/100:(100-progress)/100):progress/100;
         }
         public Camp progressCamp(){return kind==ProgressKind.CAPTURE_AXIS?(progress>50?Camp.A:progress<50?Camp.B:Camp.NEUTRAL):driving;}
-        /**
-         * 判定“哪一方在推进”，用于进度条/据点图标上色：先看 progressCamp()，中立（progress 正好 50）或未知时
-         * 依次退化到 driving → 据点内双方人数 → 当前占领方；都拿不到信息时返回 null（由调用方按我军色兜底，不显示灰色）。
-         */
-        public Camp pushCamp(){
-            Camp pusher=progressCamp();
-            if(pusher==Camp.A||pusher==Camp.B)return pusher;
-            if(driving==Camp.A||driving==Camp.B)return driving;
-            if(campACount>=0&&campBCount>=0){
-                if(campACount>campBCount)return Camp.A;
-                if(campBCount>campACount)return Camp.B;
-            }
-            if(owner==Camp.A||owner==Camp.B)return owner;
-            return null;
-        }
         public boolean bothPresent(){return campACount>0 && campBCount>0;}
     }
     public record Match(String mode,String map,String time,Gauge leftGauge,Gauge rightGauge,
@@ -335,10 +320,26 @@ public final class BattlefieldScoreboardLayout {
         String goal=gauge.unlimited()?"":gauge.goal()>0?" / "+gauge.goal():" / "+DASH;
         c.text(gauge.label()+goal,Face.TEXT,12,x,y+height+2,WHITE,Align.LEFT);
     }
-    private static int campColor(Camp camp,Match match,int friendly) {
-        if(camp==Camp.NEUTRAL || camp==Camp.UNKNOWN)return 0xffa4afb3;
-        boolean isLeft=camp==(match.leftIsCampB()?Camp.B:Camp.A);
-        return isLeft?friendly:CORAL;
+    private static final int PROGRESS_NEUTRAL=0xffa4afb3;
+    /**
+     * 据点进度统一渐变：mine 是观察者视角的控制百分比（0~1；0=敌方占满、0.5=中立、1=我方占满）。
+     * 0.5 为中性灰，越靠近 0 越偏敌军色、越靠近 1 越偏我军色，全程按 RGB 线性过渡。
+     */
+    public static int progressTint(float mine,int allyColor,int enemyColor) {
+        if(!(mine>=0f))return PROGRESS_NEUTRAL;
+        float clamped=mine>1f?1f:mine;
+        return blend(PROGRESS_NEUTRAL,clamped>=0.5f?allyColor:enemyColor,Math.abs(clamped-0.5f)*2f);
+    }
+    /** 据点进度条颜色：取该据点在观察者视角下的控制百分比后交给 {@link #progressTint}，不再按 owner/满进度手动设色。 */
+    public static int progressColor(Objective point,Match match,int allyColor,int enemyColor) {
+        return progressTint(point.control(match.leftIsCampB()?Camp.B:Camp.A),allyColor,enemyColor);
+    }
+    private static int blend(int from,int to,float t) {
+        return channel(from,to,t,24)<<24|channel(from,to,t,16)<<16|channel(from,to,t,8)<<8|channel(from,to,t,0);
+    }
+    private static int channel(int from,int to,float t,int shift) {
+        int a=from>>>shift&0xFF,b=to>>>shift&0xFF;
+        return Math.max(0,Math.min(255,Math.round(a+(b-a)*t)));
     }
     private static void objectives(Canvas c,Match match,float x,float y,float width,float height,int maxColumns,int friendly) {
         var points=match.objectives();
@@ -354,10 +355,10 @@ public final class BattlefieldScoreboardLayout {
             float px=x+(i%columns)*cellW,py=y+(i/columns)*cellH,w=Math.max(1,cellW-3);
             c.clip(px,py,w,cellH);
             c.rect(px,py,w,Math.max(1,cellH-2),0x9904161c);
-            c.text(point.code(),Face.TEXT,fontSize,px+w/2,py+1,campColor(point.owner(),match,friendly),Align.CENTER);
+            c.text(point.code(),Face.TEXT,fontSize,px+w/2,py+1,progressColor(point,match,friendly,CORAL),Align.CENTER);
             if(point.bothPresent())c.rect(px,py,2,Math.max(1,cellH-2),0xffffcf70);
             float fraction=point.fraction();
-            if(fraction>0){Camp push=point.pushCamp();if(push==null)push=match.leftIsCampB()?Camp.B:Camp.A;c.rect(px,py+cellH-5,w*fraction,2,campColor(push,match,friendly));}
+            if(fraction>0)c.rect(px,py+cellH-5,w*fraction,2,progressColor(point,match,friendly,CORAL));
             c.unclip();
         }
     }

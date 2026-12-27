@@ -27,8 +27,8 @@ public final class BattlefieldObjectiveIcon {
     public static void render(BattlefieldPovLayout.Canvas c, Shape shape, float cx, float cy, float size, String code, float control, int color, float alpha) {
         float half = size / 2.0f;
         int plate = BattlefieldObjectiveIcon.withAlpha(0x59000000, alpha);
-        int track = BattlefieldObjectiveIcon.withAlpha(1427117080, alpha);
         int border = BattlefieldObjectiveIcon.withAlpha(color, alpha);
+        int track = BattlefieldObjectiveIcon.withAlpha(BattlefieldObjectiveIcon.dim(color), alpha);
         switch (shape) {
             case CIRCLE: {
                 BattlefieldObjectiveIcon.plateScanline(c, cx, cy, size, half, true, plate);
@@ -50,8 +50,8 @@ public final class BattlefieldObjectiveIcon {
 
     public static void bar(BattlefieldPovLayout.Canvas c, float x, float y, float w, float h, String code, float control, int color, float alpha) {
         int plate = BattlefieldObjectiveIcon.withAlpha(0x59000000, alpha);
-        int track = BattlefieldObjectiveIcon.withAlpha(1427117080, alpha);
         int border = BattlefieldObjectiveIcon.withAlpha(color, alpha);
+        int track = BattlefieldObjectiveIcon.withAlpha(BattlefieldObjectiveIcon.dim(color), alpha);
         c.rect(x, y, w, h, plate);
         BattlefieldProgressOutline.square(c, x, y, w, h, control, track, border, 1.5f, 1);
         float cx = x + w / 2.0f;
@@ -95,6 +95,14 @@ public final class BattlefieldObjectiveIcon {
     private static int withAlpha(int color, float alpha) {
         float clamped = alpha >= 1.0f ? 1.0f : Math.max(0.0f, alpha);
         return Math.round((float)(color >>> 24) * clamped) << 24 | color & 0xFFFFFF;
+    }
+
+    /** 进度槽色：与进度色同色系的暗版，整条进度都带当前渐变颜色，不再用固定灰。 */
+    private static int dim(int color) {
+        int red = Math.round((float)(color >> 16 & 0xFF) * 0.45f);
+        int green = Math.round((float)(color >> 8 & 0xFF) * 0.45f);
+        int blue = Math.round((float)(color & 0xFF) * 0.45f);
+        return 0xFF000000 | red << 16 | green << 8 | blue;
     }
 
     public static enum Shape {
