@@ -69,7 +69,7 @@ public final class BattlefieldMinimapLayout {
                 c.rect(marker.x()-r,marker.y()-r,r*2,r*2,marker.color());
                 c.fitted(marker.code(),Face.NUMBER,14,new Rect(marker.x()-r,marker.y()-r,r*2,r*2),0xff06282b,Align.CENTER);
             }else{
-                BattlefieldPovLayout.marker(c,theme,marker.x(),marker.y(),r,marker.code(),marker.color(),marker.friendly(),1);
+                BattlefieldPovLayout.marker(c,theme,marker.x(),marker.y(),r,marker.code(),marker.color(),marker.friendly(),-1);
             }
             if(marker.edge())c.rect(marker.x()-2,marker.y()+r+2,4,2,marker.color());
         }

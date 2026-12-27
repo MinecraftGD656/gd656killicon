@@ -19,10 +19,12 @@ public final class BattlefieldDeployMarkerLayout {
         alpha=Math.max(0,Math.min(1,alpha));
         if(alpha==0)return;
         String state=neutral?"neutral":friendly?"friendly":"enemy";
-        int accent=withAlpha(neutral?0xffd0dcd9:friendly?ally(theme):enemy(theme),alpha);
+        boolean progressive=!headquarters&&Float.isFinite(progress)&&progress>=0;
+        int tone=progressive?progressTint(progress,ally(theme),enemy(theme)):neutral?0xffd0dcd9:friendly?ally(theme):enemy(theme);
+        int accent=withAlpha(tone,alpha);
         float plate=18*256f/154f;
         c.sprite("marker_"+(headquarters?"spawn_":"")+theme.name().toLowerCase(java.util.Locale.ROOT)+"_"+state,
-            new Rect(-plate,-plate,plate*2,plate*2),withAlpha(0xffffffff,alpha));
+            new Rect(-plate,-plate,plate*2,plate*2),withAlpha(progressive?tone:0xffffffff,alpha));
         if(headquarters&&theme==Theme.BF1){
             BattlefieldDeploymentLayout.teamFlag(c,teamName,new Rect(-11,-7.5f,22,15),alpha);
         }else{
@@ -37,9 +39,12 @@ public final class BattlefieldDeployMarkerLayout {
                 c.line(sx*edge,sy*edge,sx*edge,sy*(edge-length),thick,line);
             }
         }
-        if(!headquarters&&Float.isFinite(progress)&&progress>0&&progress<1){
-            c.rect(-16,22,32,1.6f,withAlpha(0xff071b21,alpha*.75f));
-            c.rect(-16,22,32*progress,1.6f,accent);
+        if(progressive){
+            float bar=progressBar(progress);
+            if(bar>0&&bar<1){
+                c.rect(-16,22,32,1.6f,withAlpha(0xff071b21,alpha*.75f));
+                c.rect(-16,22,32*bar,1.6f,accent);
+            }
         }
     }
     private static int withAlpha(int color,float alpha){return Math.round((color>>>24)*alpha)<<24|color&0xffffff;}

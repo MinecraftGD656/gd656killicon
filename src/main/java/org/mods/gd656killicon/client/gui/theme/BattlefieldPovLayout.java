@@ -138,7 +138,7 @@ public final class BattlefieldPovLayout {
         }else{c.line(x,y-radius,x+radius,y,1.5f,color);c.line(x+radius,y,x,y+radius,1.5f,color);c.line(x,y+radius,x-radius,y,1.5f,color);c.line(x-radius,y,x,y-radius,1.5f,color);}
         if(code!=null&&!code.isBlank()&&c instanceof BattlefieldDeploymentLayout.Canvas crisp)crisp.fitted(code,t==Theme.BF6?Face.HEADING:t==Theme.BF2042?Face.NUMBER:Face.TEXT,Math.max(14,radius*.94f),new Rect(x-radius,y-radius,radius*2,radius*2),color,Align.CENTER);
         else if(code!=null&&!code.isBlank())c.text(code,Face.TEXT,Math.max(12,radius),x,y-radius*.65f,color,Align.CENTER);
-        if(progress>=0&&progress<1)c.rect(x-radius,y+radius+4,2*radius*progress,2,color);
+        if(progress>=0&&progress<=1){float bar=progressBar(progress);if(bar>0&&bar<1)c.rect(x-radius,y+radius+4,2*radius*bar,2,progressTint(progress,ally(t),enemy(t)));}
     }
 
     private static void bf6(Canvas c,Data d) {

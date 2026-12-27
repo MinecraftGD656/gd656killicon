@@ -330,9 +330,15 @@ public final class BattlefieldScoreboardLayout {
         float clamped=mine>1f?1f:mine;
         return blend(PROGRESS_NEUTRAL,clamped>=0.5f?allyColor:enemyColor,Math.abs(clamped-0.5f)*2f);
     }
-    /** 据点进度条颜色：取该据点在观察者视角下的控制百分比后交给 {@link #progressTint}，不再按 owner/满进度手动设色。 */
+    /** 据点进度条填充比例：mine 为观察者视角的控制百分比（0~1，0.5=中立），返回 0（中立）~1（该侧占满）。 */
+    public static float progressBar(float mine){return !(mine>=0f)?0f:Math.abs(Math.min(1f,mine)-0.5f)*2f;}
+    /**
+     * 据点进度条颜色：取该据点在观察者视角下的控制百分比后交给 {@link #progressTint}。
+     * {@code control(self)} 的方向与 Conquest 的 display 进度相反（display 大=敌方占优），所以这里取补值。
+     */
     public static int progressColor(Objective point,Match match,int allyColor,int enemyColor) {
-        return progressTint(point.control(match.leftIsCampB()?Camp.B:Camp.A),allyColor,enemyColor);
+        float control=point.control(match.leftIsCampB()?Camp.B:Camp.A);
+        return progressTint(control<0f?-1f:1f-control,allyColor,enemyColor);
     }
     private static int blend(int from,int to,float t) {
         return channel(from,to,t,24)<<24|channel(from,to,t,16)<<16|channel(from,to,t,8)<<8|channel(from,to,t,0);

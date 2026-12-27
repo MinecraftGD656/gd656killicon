@@ -20,7 +20,8 @@ public final class BattlefieldWorldMarkerLayout {
             c.fitted(distance,Face.TEXT,12.5f,new Rect(-65,-r-23,130,19),color,Align.CENTER);
         }
         if(theme==Theme.BF1&&marker.focus()&&!marker.name().isBlank())c.fitted(marker.name(),Face.TEXT,11,new Rect(-150,r+7,300,26),opacity(0xffe0e3df,alpha),Align.CENTER);
-        if(marker.focus()&&marker.progress()>0&&marker.progress()<1){c.rect(-r,r+5,r*2,2,opacity(0x60202a30,alpha));c.rect(-r,r+5,r*2*marker.progress(),2,color);}
+        float bar=progressBar(marker.progress());
+        if(marker.focus()&&bar>0&&bar<1){c.rect(-r,r+5,r*2,2,opacity(0x60202a30,alpha));c.rect(-r,r+5,r*2*bar,2,opacity(progressTint(marker.progress(),ally(theme),enemy(theme)),alpha));}
     }
     private static int opacity(int color,float alpha){return Math.round((color>>>24)*Math.max(0,Math.min(1,alpha)))<<24|(color&0xffffff);}
 }

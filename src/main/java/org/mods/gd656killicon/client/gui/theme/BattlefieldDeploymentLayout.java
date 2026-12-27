@@ -170,7 +170,7 @@ public final class BattlefieldDeploymentLayout {
                 c.rect(x+i*cell,y,size,size,col);c.fitted(o.code(),Face.HEADING,20,new Rect(x+i*cell,y,size,size),0xff0b272a,Align.CENTER);
                 c.fitted(o.name(),Face.HEADING,17,new Rect(x+i*cell+42,y,cell-52,size),0xffc4d8d6,Align.LEFT);
             }else{
-                float plate=size*1.67f;c.sprite("marker_"+t.name().toLowerCase(java.util.Locale.ROOT)+"_"+state,new Rect(x+i*cell-(plate-size)/2,y-(plate-size)/2,plate,plate),-1);
+                float plate=size*1.67f;c.sprite("marker_"+t.name().toLowerCase(java.util.Locale.ROOT)+"_"+state,new Rect(x+i*cell-(plate-size)/2,y-(plate-size)/2,plate,plate),col);
                 c.fitted(o.code(),t==Theme.BF6?Face.HEADING:Face.TEXT,t==Theme.BF1?12:14,new Rect(x+i*cell,y,size,size),col,Align.CENTER);
             }
         }
