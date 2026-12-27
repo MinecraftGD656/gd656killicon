@@ -970,8 +970,6 @@ public class PresetConfigTab extends ConfigTabContent {
                     guiGraphics.pose().popPose();
                 }
                 guiGraphics.disableScissor();
-                
-                org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX, top, screenWidth, screenHeight);
             }
             
             int soundButtonY = bottomBoxY + bottomBoxHeight - buttonPadding - buttonHeight;
@@ -1061,8 +1059,6 @@ public class PresetConfigTab extends ConfigTabContent {
                     
                     guiGraphics.pose().popPose();
                     guiGraphics.disableScissor();
-                    
-                    org.mods.gd656killicon.client.gui.theme.BattlefieldGuiClip.enable(guiGraphics,scissorX, top, screenWidth, screenHeight);
                 } else {
                     BattlefieldUiTheme.centered(guiGraphics, Component.translatable("gd656killicon.client.gui.config.preset.no_elements"), contentX + contentWidth / 2, middleBoxY + middleBoxHeight / 2 - 4, GuiConstants.COLOR_GRAY);
                 }
@@ -1751,7 +1747,7 @@ public class PresetConfigTab extends ConfigTabContent {
         int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
         int area1Right = (screenWidth - 2 * GuiConstants.DEFAULT_PADDING) / 3 + GuiConstants.DEFAULT_PADDING;
         int panelWidth = area1Right + GuiConstants.DEFAULT_PADDING;
-        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
+        int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight();
 
         if (state == PanelState.HIDDEN) {
             if (mouseX <= TRIGGER_ZONE_WIDTH) {
@@ -2201,7 +2197,7 @@ public class PresetConfigTab extends ConfigTabContent {
         if (rightPanelState == PanelState.OPEN && mouseX >= rightPanelX) {
              if (isAddElementExpanded) {
                  int bottomBoxHeight = 17 + 3 * GuiConstants.ROW_HEADER_HEIGHT + 4;
-                 int bottomBoxY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height() - GuiConstants.DEFAULT_PADDING - bottomBoxHeight;
+                 int bottomBoxY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight() - GuiConstants.DEFAULT_PADDING - bottomBoxHeight;
                  
                  if (mouseY >= bottomBoxY) {
                      targetElementListScrollY -= delta * GuiConstants.SCROLL_AMOUNT;
@@ -2276,7 +2272,7 @@ public class PresetConfigTab extends ConfigTabContent {
 
         for (ElementPreview preview : previewElements.values()) {
             int screenWidth = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.width();
-            int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height();
+            int screenHeight = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight();
             if (preview.mouseDragged(mouseX, mouseY, button, dragX, dragY, screenWidth, screenHeight)) {
                 return true;
             }

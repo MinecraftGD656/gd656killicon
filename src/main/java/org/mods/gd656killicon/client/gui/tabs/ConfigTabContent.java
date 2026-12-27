@@ -245,7 +245,7 @@ public abstract class ConfigTabContent {
         dynamicTitleRenderer.render(guiGraphics, partialTick);
 
         int subY1 = y1 + titleHeight + GuiConstants.DEFAULT_PADDING / 2;
-        int buttonY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height() - GuiConstants.DEFAULT_PADDING - GuiConstants.REGION_4_HEIGHT - 1 - GuiConstants.REGION_4_HEIGHT;
+        int buttonY = org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight() - GuiConstants.DEFAULT_PADDING - GuiConstants.REGION_4_HEIGHT - 1 - GuiConstants.REGION_4_HEIGHT;
         int subY2 = buttonY - GuiConstants.DEFAULT_PADDING;
         
         if (dynamicSubtitleRenderer == null) {

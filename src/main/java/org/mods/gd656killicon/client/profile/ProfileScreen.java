@@ -24,7 +24,12 @@ public final class ProfileScreen extends Screen {
     private boolean editing;
     private int savedRevision;
     private String message="";
+    private float viewScale=1f,viewOffX=0f,viewOffY=0f;
     public ProfileScreen(Screen parent){super(Component.literal("个人档案"));this.parent=parent;}
+    /** 以 960×450 逻辑画布等比铺满窗口：内嵌（大厅页面）时尺寸本就是 960×450，缩放为 1；独立打开时按窗口分辨率等比缩放。 */
+    private void updateViewport(){float s=Math.min(width/960f,height/450f);viewScale=s>0?s:1f;viewOffX=(width-960f*viewScale)/2f;viewOffY=(height-450f*viewScale)/2f;}
+    private double toViewX(double x){return (x-viewOffX)/viewScale;}
+    private double toViewY(double y){return (y-viewOffY)/viewScale;}
     @Override protected void init(){
         String draft=name==null?null:name.getValue();savedRevision=ProfileClient.savedRevision();
         name=new EditBox(font,374,208,500,19,Component.literal("显示 ID"));name.setMaxLength(BattlefieldProfile.MAX_NAME*2);name.setBordered(false);
@@ -64,8 +69,11 @@ public final class ProfileScreen extends Screen {
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partialTick){
         String state=!ProfileClient.supported()?"当前服务器尚未提供个人档案，请安装配套服务端组件":ProfileClient.saving()?"正在保存资料":!message.isEmpty()?message:!ProfileClient.error().isEmpty()?ProfileClient.error():ProfileClient.career()==null?"正在读取服务器档案":"";
+        updateViewport();
+        g.pose().pushPose();g.pose().translate(viewOffX,viewOffY,0);g.pose().scale(viewScale,viewScale,1);
         var canvas=new Canvas(g);ProfileLayout.render(canvas,BattlefieldUiTheme.current(),ProfileClient.self(),ProfileClient.career(),ProfileClient.history(),section,page,editing,state);
-        super.render(g,mx,my,partialTick);
+        super.render(g,(int)Math.round(toViewX(mx)),(int)Math.round(toViewY(my)),partialTick);
+        g.pose().popPose();
     }
     private final class Canvas extends BattlefieldPovOverlay.GameCanvas implements ProfileLayout.Canvas {
         Canvas(GuiGraphics g){super(g,BattlefieldUiTheme.current());}
@@ -92,6 +100,10 @@ public final class ProfileScreen extends Screen {
             ProfileLayout.button(c,BattlefieldUiTheme.current(),BattlefieldUiTheme.palette(),getMessage().getString(),new Rect(getX(),getY(),width,height),active,isHoveredOrFocused(),selected.getAsBoolean());
         }
     }
+    @Override public boolean mouseClicked(double x,double y,int button){updateViewport();return super.mouseClicked(toViewX(x),toViewY(y),button);}
+    @Override public boolean mouseReleased(double x,double y,int button){updateViewport();return super.mouseReleased(toViewX(x),toViewY(y),button);}
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){updateViewport();return super.mouseDragged(toViewX(x),toViewY(y),button,dx/viewScale,dy/viewScale);}
+    @Override public boolean mouseScrolled(double x,double y,double delta){updateViewport();return super.mouseScrolled(toViewX(x),toViewY(y),delta);}
     @Override public boolean keyPressed(int key,int scan,int modifiers){if(key==GLFW.GLFW_KEY_F6){BattlefieldUiTheme.cycle();updateWidgets();return true;}return super.keyPressed(key,scan,modifiers);}
     public boolean canLeave(){return ProfileClient.canLeave();}
     @Override public void onClose(){if(!canLeave())return;if(editing){editing=false;resetDraft();updateWidgets();}else minecraft.setScreen(parent);}

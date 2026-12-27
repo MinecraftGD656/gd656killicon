@@ -151,8 +151,8 @@ public class ConfigScreenHeader {
         long now=System.currentTimeMillis();
         float dt=Math.min(.1f,(now-lastRenderTime)/1000f); lastRenderTime=now;
         var active=getSelectedTabContent();
-        if(active!=null) active.updateLayout(screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height());
-        calculateLayout(screenWidth); updateScroll(dt); updateFooterButtons(screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height());
+        if(active!=null) active.updateLayout(screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight());
+        calculateLayout(screenWidth); updateScroll(dt); updateFooterButtons(screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight());
         var p=BattlefieldUiTheme.palette();
         // Original tabs and their callbacks stay attached to the same content objects.
         g.fill(0,0,screenWidth,HEADER_HEIGHT,p.header());
@@ -175,7 +175,7 @@ public class ConfigScreenHeader {
         BattlefieldUiTheme.button(g,themeButtonX,3,screenWidth-themeButtonX-4,HEADER_HEIGHT-6,over,true);
         BattlefieldUiTheme.centered(g,BattlefieldUiTheme.label()+" · F6",themeButtonX+(screenWidth-themeButtonX-4)/2,8,over?p.onSelection():p.text());
         if(saveExitButton!=null && overrideContent==null) saveExitButton.render(g,mouseX,mouseY,partialTick);
-        renderRegionBorders(g,screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.height());
+        renderRegionBorders(g,screenWidth,org.mods.gd656killicon.client.gui.theme.BattlefieldPageViewport.contentHeight());
     }
 
     private void updateFooterButtons(int screenWidth, int screenHeight) {
