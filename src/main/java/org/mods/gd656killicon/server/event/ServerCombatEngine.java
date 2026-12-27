@@ -298,10 +298,10 @@ public final class ServerCombatEngine {
             UUID playerId = player.getUUID();
             consecutiveDeaths.merge(playerId, 1, Integer::sum);
 
-            // 与 bot 有关的击杀不计入死亡统计：[AI]_ 死亡、被 [AI]_ 击杀都不加 death
+            // 与 bot 有关的死亡不写入生涯/全局死亡数（[AI]_ 死亡、被 [AI]_ 击杀），但仍计入 Conquest 对局内的计分板统计
             boolean synthetic = ServerData.isSyntheticPlayer(player)
                 || (attacker instanceof ServerPlayer deathKiller && ServerData.isSyntheticPlayer(deathKiller));
-            if (!synthetic) ServerData.get().addDeath(player, 1);
+            ServerData.get().addDeath(player, 1, !synthetic);
 
             String killerName = "";
             if (src.getEntity() instanceof ServerPlayer killer) {
@@ -442,10 +442,10 @@ public final class ServerCombatEngine {
         }
         int type = getLastDamageType(victimId, player.getUUID());
 
-        // 与 bot 有关的击杀不计入击杀统计：[AI]_ 击杀、击杀 [AI]_ 都不加 kill
+        // 与 bot 有关的击杀不写入生涯/全局击杀数（[AI]_ 击杀、击杀 [AI]_），但仍计入 Conquest 对局内的计分板统计
         boolean synthetic = ServerData.isSyntheticPlayer(player)
             || (victim instanceof ServerPlayer victimPlayer && ServerData.isSyntheticPlayer(victimPlayer));
-        if (!synthetic) ServerData.get().addKill(player, 1);
+        ServerData.get().addKill(player, 1, !synthetic);
 
         if (type == TYPE_NORMAL && (src.is(DamageTypeTags.IS_EXPLOSION) || src.getMsgId().contains("explosion"))) {
             type = TYPE_EXPLOSION;

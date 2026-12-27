@@ -41,6 +41,21 @@ public final class BattlefieldScoreboardLayout {
             return kind==ProgressKind.CAPTURE_AXIS?(self==Camp.B?progress/100:(100-progress)/100):progress/100;
         }
         public Camp progressCamp(){return kind==ProgressKind.CAPTURE_AXIS?(progress>50?Camp.A:progress<50?Camp.B:Camp.NEUTRAL):driving;}
+        /**
+         * 判定“哪一方在推进”，用于进度条/据点图标上色：先看 progressCamp()，中立（progress 正好 50）或未知时
+         * 依次退化到 driving → 据点内双方人数 → 当前占领方；都拿不到信息时返回 null（由调用方按我军色兜底，不显示灰色）。
+         */
+        public Camp pushCamp(){
+            Camp pusher=progressCamp();
+            if(pusher==Camp.A||pusher==Camp.B)return pusher;
+            if(driving==Camp.A||driving==Camp.B)return driving;
+            if(campACount>=0&&campBCount>=0){
+                if(campACount>campBCount)return Camp.A;
+                if(campBCount>campACount)return Camp.B;
+            }
+            if(owner==Camp.A||owner==Camp.B)return owner;
+            return null;
+        }
         public boolean bothPresent(){return campACount>0 && campBCount>0;}
     }
     public record Match(String mode,String map,String time,Gauge leftGauge,Gauge rightGauge,
@@ -342,7 +357,7 @@ public final class BattlefieldScoreboardLayout {
             c.text(point.code(),Face.TEXT,fontSize,px+w/2,py+1,campColor(point.owner(),match,friendly),Align.CENTER);
             if(point.bothPresent())c.rect(px,py,2,Math.max(1,cellH-2),0xffffcf70);
             float fraction=point.fraction();
-            if(fraction>0)c.rect(px,py+cellH-5,w*fraction,2,campColor(point.progressCamp(),match,friendly));
+            if(fraction>0){Camp push=point.pushCamp();if(push==null)push=match.leftIsCampB()?Camp.B:Camp.A;c.rect(px,py+cellH-5,w*fraction,2,campColor(push,match,friendly));}
             c.unclip();
         }
     }

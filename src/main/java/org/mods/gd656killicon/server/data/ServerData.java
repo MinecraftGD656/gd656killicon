@@ -284,6 +284,14 @@ public class ServerData {
         return ConquestRuntimeStatsAdapter.routeStatDelta(player, scoreDelta, killDelta, deathDelta, assistDelta, reviveDelta);
     }
 
+    /** 只把增量交给 Conquest 的对局内统计（对局计分板），不落 GKI 的生涯/全局玩家数据。 */
+    private void routeMatchOnly(ServerPlayer player, float scoreDelta, int killDelta, int deathDelta, int assistDelta, int reviveDelta) {
+        if (player == null || (scoreDelta == 0.0F && killDelta == 0 && deathDelta == 0 && assistDelta == 0 && reviveDelta == 0)) {
+            return;
+        }
+        tryRouteConquestRuntimeStats(player, scoreDelta, killDelta, deathDelta, assistDelta, reviveDelta);
+    }
+
     private boolean shouldBlockConquestGlobalStats(ServerPlayer player) {
         return ConquestRuntimeStatsAdapter.shouldBlockGlobalStatDelta(player);
     }
@@ -361,6 +369,18 @@ public class ServerData {
     }
 
     public void addKill(ServerPlayer player, int amount) {
+        addKill(player, amount, true);
+    }
+
+    /**
+     * @param countGlobally false 时只把增量交给 Conquest 的对局内统计（对局计分板仍会显示），
+     *                      不写入 GKI 的玩家生涯/全局数据，也不更新全局榜单。
+     */
+    public void addKill(ServerPlayer player, int amount, boolean countGlobally) {
+        if (!countGlobally) {
+            routeMatchOnly(player, 0.0F, amount, 0, 0, 0);
+            return;
+        }
         addIntStat(player, amount, 0.0F, amount, 0, 0, 0, this::getKill, (uuid, value) -> PlayerDataManager.get().setKill(uuid, value), this::updateKillboard);
     }
 
@@ -393,6 +413,15 @@ public class ServerData {
     }
 
     public void addDeath(ServerPlayer player, int amount) {
+        addDeath(player, amount, true);
+    }
+
+    /** @param countGlobally false 时只计入 Conquest 的对局内统计（对局计分板可见），不写入玩家生涯/全局数据。 */
+    public void addDeath(ServerPlayer player, int amount, boolean countGlobally) {
+        if (!countGlobally) {
+            routeMatchOnly(player, 0.0F, 0, amount, 0, 0);
+            return;
+        }
         addIntStat(player, amount, 0.0F, 0, amount, 0, 0, this::getDeath, (uuid, value) -> PlayerDataManager.get().setDeath(uuid, value), this::updateDeathboard);
     }
 

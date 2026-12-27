@@ -144,13 +144,17 @@ public final class BattlefieldMatchHudLayout {
         BattlefieldObjectiveIcon.render(c, shape, x, y, radius * 2.0f, o.code(), amount, BattlefieldMatchHudLayout.pushColor(o, m, theme), 1.0f);
     }
 
+    /**
+     * 进度条/据点图标颜色，永不给灰色：中立（progress 正好 50）与未知推动方时按“谁在推”兜底，
+     * 趋向敌军 → 红（enemy），趋向我军 → 蓝（ally）。
+     */
     public static int pushColor(BattlefieldScoreboardLayout.Objective o, BattlefieldScoreboardLayout.Match m, BattlefieldScoreboardLayout.Theme theme) {
         BattlefieldScoreboardLayout.Camp self = m.leftIsCampB() ? BattlefieldScoreboardLayout.Camp.B : BattlefieldScoreboardLayout.Camp.A;
-        BattlefieldScoreboardLayout.Camp pusher = o.progressCamp();
-        if (pusher == BattlefieldScoreboardLayout.Camp.A || pusher == BattlefieldScoreboardLayout.Camp.B) {
-            return pusher == self ? BattlefieldPovLayout.ally(theme) : (theme == BattlefieldScoreboardLayout.Theme.BF6 ? -29320 : BattlefieldPovLayout.enemy(theme));
+        BattlefieldScoreboardLayout.Camp pusher = o.pushCamp();
+        if (pusher == null) {
+            return BattlefieldPovLayout.ally(theme);
         }
-        return theme == BattlefieldScoreboardLayout.Theme.BF6 ? -2003064656 : -3814194;
+        return pusher == self ? BattlefieldPovLayout.ally(theme) : (theme == BattlefieldScoreboardLayout.Theme.BF6 ? -29320 : BattlefieldPovLayout.enemy(theme));
     }
 
     static {

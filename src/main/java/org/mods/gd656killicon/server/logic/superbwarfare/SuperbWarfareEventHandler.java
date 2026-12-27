@@ -609,7 +609,7 @@ public class SuperbWarfareEventHandler implements ISuperbWarfareHandler {
                 tracker.lastContributionTimeByAttacker
         );
 
-        if (!ServerData.isSyntheticPlayer(killer)) ServerData.get().addKill(killer, 1);
+        ServerData.get().addKill(killer, 1, !ServerData.isSyntheticPlayer(killer));
         VehicleRewardHelper.sendDestroyVehicleEffects(killer, vehicle.getId(), extraInfo, (float) org.mods.gd656killicon.server.data.ServerData.get().getBonusMultiplier(org.mods.gd656killicon.common.BonusType.DESTROY_VEHICLE), score);
     }
 
